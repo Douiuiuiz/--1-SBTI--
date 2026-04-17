@@ -1,1 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SBTI</title>
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/pages.css">
+</head>
+<body>
+  <section id="home" aria-label="home page">
+    <div id="home-content"></div>
+  </section>
 
+  <section id="quiz" aria-label="quiz page" hidden>
+    <div id="quiz-progress"></div>
+    <div id="quiz-questions"></div>
+    <div id="quiz-actions"></div>
+  </section>
+
+  <section id="result" aria-label="result page" hidden>
+    <div id="result-hero"></div>
+    <div id="result-details"></div>
+    <div id="author-message"></div>
+  </section>
+
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>
