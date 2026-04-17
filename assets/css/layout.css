@@ -1,1 +1,41 @@
+body {
+  padding: var(--space-6) var(--space-4);
+}
 
+#home,
+#quiz,
+#result {
+  width: min(100%, 960px);
+  margin: 0 auto;
+}
+
+#home + #quiz,
+#quiz + #result {
+  margin-top: var(--space-6);
+}
+
+#home-content,
+#quiz-progress,
+#quiz-questions,
+#quiz-actions,
+#result-hero,
+#result-details,
+#author-message {
+  width: 100%;
+}
+
+#quiz-questions,
+#result-details {
+  margin-top: var(--space-5);
+}
+
+#quiz-actions,
+#author-message {
+  margin-top: var(--space-4);
+}
+
+@media (max-width: 640px) {
+  body {
+    padding: var(--space-4);
+  }
+}

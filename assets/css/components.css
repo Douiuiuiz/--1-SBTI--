@@ -1,1 +1,127 @@
+#home-content,
+#quiz-progress,
+#quiz-questions,
+#quiz-actions,
+#result-hero,
+#result-details,
+#author-message {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
+  padding: var(--space-5);
+}
 
+#home-content::before,
+#quiz-progress::before,
+#quiz-questions::before,
+#quiz-actions::before,
+#result-hero::before,
+#result-details::before,
+#author-message::before {
+  display: block;
+  font-size: 0.875rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+#home-content::before {
+  content: "Home Content Mount";
+}
+
+#quiz-progress::before {
+  content: "Quiz Progress Mount";
+}
+
+#quiz-questions::before {
+  content: "Quiz Questions Mount";
+}
+
+#quiz-actions::before {
+  content: "Quiz Actions Mount";
+}
+
+#result-hero::before {
+  content: "Result Hero Mount";
+}
+
+#result-details::before {
+  content: "Result Details Mount";
+}
+
+#author-message::before {
+  content: "Author Message Mount";
+}
+
+#quiz-progress::after {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 0.75rem;
+  margin-top: var(--space-4);
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--color-progress-fill) 0%,
+    var(--color-progress-fill) 28%,
+    var(--color-progress-track) 28%,
+    var(--color-progress-track) 100%
+  );
+}
+
+#quiz-actions {
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+#quiz-actions::after {
+  content: "";
+  display: block;
+  flex: 1 1 220px;
+  min-height: 3rem;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
+#result-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+#result-hero > * {
+  min-width: 0;
+}
+
+#result-hero::after {
+  content: "";
+  display: block;
+  min-height: 10rem;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
+#author-message {
+  position: relative;
+}
+
+#author-message::after {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 3rem;
+  margin-top: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  border: 1px dashed var(--color-border);
+}
+
+@media (max-width: 640px) {
+  #result-hero {
+    grid-template-columns: 1fr;
+  }
+}

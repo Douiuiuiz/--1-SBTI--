@@ -1,1 +1,37 @@
+#home,
+#quiz,
+#result {
+  min-height: 12rem;
+}
 
+#home {
+  padding-top: var(--space-5);
+}
+
+#quiz,
+#result {
+  padding-top: var(--space-4);
+}
+
+#quiz-questions,
+#result-details {
+  min-height: 16rem;
+}
+
+#home-content {
+  min-height: 18rem;
+}
+
+#quiz-progress,
+#quiz-actions,
+#author-message {
+  min-height: 8rem;
+}
+
+#result-hero {
+  min-height: 14rem;
+}
+
+#result-details {
+  min-height: 18rem;
+}
