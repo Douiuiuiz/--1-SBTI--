@@ -3,12 +3,12 @@
 ## 文档信息
 
 - **文档标题**：SBTI 复刻项目架构文档
-- **版本号**：v1.7
+- **版本号**：v1.8
 - **更新时间**：2026-04-18
 
 ## 一、项目整体目标架构说明
 
-本文档记录的是 **批准架构与当前已落地的结构状态**。截至 Step 13，项目已经完成：
+本文档记录的是 **批准架构与当前已落地的结构状态**。截至 Step 14，项目已经完成：
 
 1. 目录结构初始化
 2. `index.html` 三页面 section 骨架
@@ -22,8 +22,9 @@
 10. 测试页题目列表渲染
 11. 单题作答与改选
 12. 进度更新与提交按钮状态
+13. 饮酒隐藏题插入与状态修正
 
-当前仍未进入隐藏饮酒题插入、评分计算、结果匹配与结果页渲染阶段。
+当前仍未进入评分计算、结果匹配与结果页渲染阶段。
 
 固定原则保持不变：
 
@@ -154,7 +155,7 @@ const appState = {
 3. `assets/js/renderers/home-renderer.js`
    负责读取首页静态内容与外链配置，并渲染到 `#home-content`。
 4. `assets/js/renderers/quiz-renderer.js`
-   截至 Step 13，负责：
+   截至 Step 14，负责：
    - 渲染测试页 progress/header/actions 骨架
    - 从 `store.js` 读取 `currentQuestionSequence`
    - 把当前轮次全部可见题目渲染到 `#quiz-questions`
@@ -162,12 +163,14 @@ const appState = {
    - 为题目选项接入最小点击事件
    - 把选项值写入 `answersByQuestionId`
    - 按当前状态回显选中态
+   - 在答案写入后触发隐藏饮酒题插入检查
    - 在题目渲染后触发进度与提交态刷新
-   该模块当前仍不负责隐藏题插入、评分、匹配与结果逻辑。
+   该模块当前仍不负责评分、匹配与结果逻辑。
 5. `assets/js/logic/question-flow.js`
-   截至 Step 10，负责：
+   截至 Step 14，负责：
    - 常规题打乱
    - 固定补充题插入
+   - 按条件插入隐藏饮酒题
    - 当前轮次题目序列生成
    - 新一轮测试状态初始化
 6. `assets/js/ui/navigation.js`
@@ -198,21 +201,18 @@ const appState = {
 3. 当前轮次题目序列包含全部 30 道常规题和 1 道固定特殊题。
 4. `currentVisibleQuestionTotal` 在新一轮开始时写为 `31`。
 5. `quiz-renderer.js` 会把 `currentQuestionSequence` 作为整页列表一次性渲染到页面。
-6. 隐藏饮酒题尚未接入。
-7. `answersByQuestionId` 已能记录单题最新选择，并驱动当前题卡选中态回显。
-8. 进度统计与提交按钮解锁已经接入当前答题流。
+6. 当固定特殊题 `sq-fixed-hobby` 命中“饮酒”选项时，隐藏题 `sq-hidden-drink` 会被插入当前题目序列一次。
+7. 隐藏题插入后，`currentVisibleQuestionTotal` 会从 `31` 切换为 `32`，且已答题答案保持不丢失。
+8. `answersByQuestionId` 已能记录单题最新选择，并驱动当前题卡选中态回显。
+9. 进度统计与提交按钮解锁已经接入当前答题流，并会在隐藏题插入后立即按新题量口径刷新。
 
 ### 3.5 尚未落地的结构职责
 
 以下职责仍保留为后续 Step 实现，不得提前写入当前模块：
 
 1. `quiz-renderer.js`
-   隐藏题插入后的列表刷新联动。
-2. `progress.js`、`actions.js`
-   隐藏题插入后的同步刷新适配。
-3. `question-flow.js`
-   隐藏饮酒题按条件插入。
-4. `scoring.js`、`matcher.js`、`result-resolver.js`、`result-renderer.js`
+   提交后的结果流转。
+2. `scoring.js`、`matcher.js`、`result-resolver.js`、`result-renderer.js`
    评分、匹配、结果解析与结果页渲染。
 
 ## 四、页面组织方式
@@ -243,6 +243,7 @@ const appState = {
    - 进度区
    - 真实题目列表结构
    - 单题点击写入与改单题选中态回显
+   - 隐藏题插入后的列表重渲染
    - 进度与完成度联动刷新
    - 底部提示区与提交按钮状态联动刷新
    - 返回首页按钮
@@ -250,9 +251,8 @@ const appState = {
 
 测试页当前仍不负责：
 
-1. 隐藏饮酒题插入
-2. 提交后的评分与匹配
-3. 结果页渲染
+1. 提交后的评分与匹配
+2. 结果页渲染
 
 ### 4.3 结果页
 
@@ -260,7 +260,7 @@ const appState = {
 
 ## 五、主要数据流关系
 
-截至 Step 13，当前已落地的主要数据流如下：
+截至 Step 14，当前已落地的主要数据流如下：
 
 1. `app.js` 初始化首页状态。
 2. `app.js` 调用 `renderHomePage()`。
@@ -272,13 +272,15 @@ const appState = {
 8. `navigation.js` 调用 `renderQuizPage()`。
 9. `quiz-renderer.js` 从 `store.js` 读取 `currentQuestionSequence`，并把全部当前可见题目渲染到 `#quiz-questions`。
 10. 用户点击某一题选项后，`quiz-renderer.js` 把 `optionValue` 写入 `answersByQuestionId[questionId]`。
-11. `quiz-renderer.js` 基于最新 `answersByQuestionId` 局部重绘题目列表选中态。
-12. `quiz-renderer.js` 调用 `progress.js`，基于当前可见题目计算 `currentCompletedCount` 与进度比例，并刷新进度文本和进度条宽度。
-13. `quiz-renderer.js` 调用 `actions.js`，根据 `currentCompletedCount` 与 `currentVisibleQuestionTotal` 切换底部提示文案与提交按钮禁用状态。
-14. `navigation.js` 再切换 `home`、`quiz`、`result` 的显隐状态，并同步更新 `currentPage = 'quiz'`。
+11. `quiz-renderer.js` 调用 `question-flow.js::ensureHiddenDrinkQuestionInserted()`，用固定特殊题 `sq-fixed-hobby` 的当前答案检查是否需要插入 `sq-hidden-drink`。
+12. 若命中“饮酒”且此前未插入，则 `question-flow.js` 把隐藏题追加到 `currentQuestionSequence`，并同步写入 `hiddenQuestionInserted = true` 与 `currentVisibleQuestionTotal = 32`。
+13. `quiz-renderer.js` 基于最新 `answersByQuestionId` 与 `currentQuestionSequence` 重绘题目列表选中态和新增隐藏题。
+14. `quiz-renderer.js` 调用 `progress.js`，基于当前可见题目计算 `currentCompletedCount` 与进度比例，并刷新进度文本和进度条宽度。
+15. `quiz-renderer.js` 调用 `actions.js`，根据 `currentCompletedCount` 与 `currentVisibleQuestionTotal` 切换底部提示文案与提交按钮禁用状态。
+16. `navigation.js` 再切换 `home`、`quiz`、`result` 的显隐状态，并同步更新 `currentPage = 'quiz'`。
 
-这条数据流当前只覆盖“开始测试 -> 新一轮测试初始化 -> 题目列表渲染 -> 单题答题写入与改选 -> 进度/提交态联动刷新 -> 进入 quiz 页面后的本地状态维护”，不代表完整测试流程已经打通。
+这条数据流当前只覆盖“开始测试 -> 新一轮测试初始化 -> 题目列表渲染 -> 单题答题写入与改选 -> 隐藏题按条件插入 -> 进度/提交态联动刷新 -> 进入 quiz 页面后的本地状态维护”，不代表完整测试流程已经打通。
 
 ## 六、当前结论
 
-当前架构方向未变，仍严格遵循批准文档。Step 13 之后，项目已经从“进入测试页后可完成单题作答与改选，并把最新选择写入运行时状态”推进到“可基于当前可见题目实时刷新进度显示与提交按钮状态”。隐藏题插入、评分、匹配、结果页与完整交互闭环仍全部保留到后续 Step 单独实现。
+当前架构方向未变，仍严格遵循批准文档。Step 14 之后，项目已经从“可基于当前可见题目实时刷新进度显示与提交按钮状态”推进到“可在命中固定特殊题饮酒条件后按运行时状态动态插入隐藏饮酒题，并立即修正总题数、进度与提交状态”。评分、匹配、结果页与完整交互闭环仍全部保留到后续 Step 单独实现。

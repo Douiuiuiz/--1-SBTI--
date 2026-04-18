@@ -1,3 +1,4 @@
+import { ensureHiddenDrinkQuestionInserted } from '../logic/question-flow.js';
 import { getState, updateState } from '../state/store.js';
 import { updateQuizActions } from '../ui/actions.js';
 import { updateQuizProgress } from '../ui/progress.js';
@@ -69,7 +70,12 @@ const handleQuestionOptionClick = (event) => {
   });
 
   const questionsContainer = document.querySelector('#quiz-questions');
-  const { currentQuestionSequence, answersByQuestionId: latestAnswersByQuestionId } = getState();
+  ensureHiddenDrinkQuestionInserted();
+
+  const {
+    currentQuestionSequence,
+    answersByQuestionId: latestAnswersByQuestionId
+  } = getState();
 
   if (!questionsContainer) {
     return;
