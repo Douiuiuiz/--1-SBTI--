@@ -1,4 +1,6 @@
 import { getState, updateState } from '../state/store.js';
+import { updateQuizActions } from '../ui/actions.js';
+import { updateQuizProgress } from '../ui/progress.js';
 
 const OPTION_MARKERS = ['A', 'B', 'C', 'D'];
 
@@ -44,6 +46,11 @@ const renderQuestionList = (questionsContainer, currentQuestionSequence, answers
   `;
 };
 
+const syncQuizUiState = () => {
+  updateQuizProgress();
+  updateQuizActions();
+};
+
 const handleQuestionOptionClick = (event) => {
   const optionButton = event.target.closest('.quiz-option-button');
 
@@ -69,6 +76,7 @@ const handleQuestionOptionClick = (event) => {
   }
 
   renderQuestionList(questionsContainer, currentQuestionSequence, latestAnswersByQuestionId);
+  syncQuizUiState();
 };
 
 export const renderQuizPage = () => {
@@ -92,7 +100,7 @@ export const renderQuizPage = () => {
         0 / ${currentVisibleQuestionTotal}
       </div>
       <div class="quiz-progress-bar" aria-hidden="true">
-        <span class="quiz-progress-fill" style="width: 0%;"></span>
+        <span class="quiz-progress-fill" id="quiz-progress-fill" style="width: 0%;"></span>
       </div>
     </div>
   `;
@@ -103,7 +111,7 @@ export const renderQuizPage = () => {
   actionsContainer.innerHTML = `
     <div class="quiz-actions-shell">
       <p class="quiz-hint-text" id="quiz-hint-text">
-        当前仅接入题目列表结构，答题、进度和提交逻辑将在后续步骤实现。
+        请先完成当前全部题目后再提交。
       </p>
       <div class="quiz-button-row">
         <button type="button" id="quiz-back-home-button">返回首页</button>
@@ -111,4 +119,6 @@ export const renderQuizPage = () => {
       </div>
     </div>
   `;
+
+  syncQuizUiState();
 };

@@ -3,12 +3,12 @@
 ## 文档信息
 
 - **文档标题**：SBTI 复刻项目架构文档
-- **版本号**：v1.6
+- **版本号**：v1.7
 - **更新时间**：2026-04-18
 
 ## 一、项目整体目标架构说明
 
-本文档记录的是 **批准架构与当前已落地的结构状态**。截至 Step 12，项目已经完成：
+本文档记录的是 **批准架构与当前已落地的结构状态**。截至 Step 13，项目已经完成：
 
 1. 目录结构初始化
 2. `index.html` 三页面 section 骨架
@@ -21,8 +21,9 @@
 9. 新一轮测试题目序列生成与固定补充题插入
 10. 测试页题目列表渲染
 11. 单题作答与改选
+12. 进度更新与提交按钮状态
 
-当前仍未进入完成度统计、进度计算、提交解锁、隐藏饮酒题插入、评分计算、结果匹配与结果页渲染阶段。
+当前仍未进入隐藏饮酒题插入、评分计算、结果匹配与结果页渲染阶段。
 
 固定原则保持不变：
 
@@ -153,7 +154,7 @@ const appState = {
 3. `assets/js/renderers/home-renderer.js`
    负责读取首页静态内容与外链配置，并渲染到 `#home-content`。
 4. `assets/js/renderers/quiz-renderer.js`
-   截至 Step 12，负责：
+   截至 Step 13，负责：
    - 渲染测试页 progress/header/actions 骨架
    - 从 `store.js` 读取 `currentQuestionSequence`
    - 把当前轮次全部可见题目渲染到 `#quiz-questions`
@@ -161,7 +162,8 @@ const appState = {
    - 为题目选项接入最小点击事件
    - 把选项值写入 `answersByQuestionId`
    - 按当前状态回显选中态
-   该模块当前仍不负责进度计算、提交解锁与结果逻辑。
+   - 在题目渲染后触发进度与提交态刷新
+   该模块当前仍不负责隐藏题插入、评分、匹配与结果逻辑。
 5. `assets/js/logic/question-flow.js`
    截至 Step 10，负责：
    - 常规题打乱
@@ -173,7 +175,18 @@ const appState = {
    - `home -> quiz` 页面切换
    - `quiz -> home` 页面切换
    - 在进入测试页前触发新一轮题序初始化
-7. `assets/js/app.js`
+7. `assets/js/ui/progress.js`
+   当前负责：
+   - 基于 `answersByQuestionId` 与当前可见题目序列计算完成题数
+   - 计算当前进度比例
+   - 更新进度文本与进度条宽度
+   - 回写 `currentCompletedCount`
+8. `assets/js/ui/actions.js`
+   当前负责：
+   - 根据当前完成度切换底部提示文案
+   - 在未答完前保持提交按钮禁用
+   - 在答完全部当前可见题后启用提交按钮
+9. `assets/js/app.js`
    作为应用入口，负责初始化默认首页状态，并在启动时触发首页渲染。
 
 ### 3.4 当前测试页状态
@@ -187,16 +200,16 @@ const appState = {
 5. `quiz-renderer.js` 会把 `currentQuestionSequence` 作为整页列表一次性渲染到页面。
 6. 隐藏饮酒题尚未接入。
 7. `answersByQuestionId` 已能记录单题最新选择，并驱动当前题卡选中态回显。
-8. 进度统计、提交逻辑尚未接入。
+8. 进度统计与提交按钮解锁已经接入当前答题流。
 
 ### 3.5 尚未落地的结构职责
 
 以下职责仍保留为后续 Step 实现，不得提前写入当前模块：
 
 1. `quiz-renderer.js`
-   提交态联动与隐藏题插入后的列表刷新联动。
+   隐藏题插入后的列表刷新联动。
 2. `progress.js`、`actions.js`
-   完成度统计、进度展示刷新、提示文案切换、提交按钮解锁逻辑。
+   隐藏题插入后的同步刷新适配。
 3. `question-flow.js`
    隐藏饮酒题按条件插入。
 4. `scoring.js`、`matcher.js`、`result-resolver.js`、`result-renderer.js`
@@ -227,18 +240,19 @@ const appState = {
    在进入测试流时生成本轮题序并写入运行时状态。
 2. `quiz-renderer.js`
    负责渲染：
-   - 进度占位区
+   - 进度区
    - 真实题目列表结构
    - 单题点击写入与改单题选中态回显
-   - 底部提示区
+   - 进度与完成度联动刷新
+   - 底部提示区与提交按钮状态联动刷新
    - 返回首页按钮
-   - 默认禁用的提交按钮
+   - 按当前完成度自动切换禁用态的提交按钮
 
 测试页当前仍不负责：
 
-1. 进度驱动更新
-2. 真实进度更新
-3. 提交逻辑
+1. 隐藏饮酒题插入
+2. 提交后的评分与匹配
+3. 结果页渲染
 
 ### 4.3 结果页
 
@@ -246,7 +260,7 @@ const appState = {
 
 ## 五、主要数据流关系
 
-截至 Step 12，当前已落地的主要数据流如下：
+截至 Step 13，当前已落地的主要数据流如下：
 
 1. `app.js` 初始化首页状态。
 2. `app.js` 调用 `renderHomePage()`。
@@ -259,10 +273,12 @@ const appState = {
 9. `quiz-renderer.js` 从 `store.js` 读取 `currentQuestionSequence`，并把全部当前可见题目渲染到 `#quiz-questions`。
 10. 用户点击某一题选项后，`quiz-renderer.js` 把 `optionValue` 写入 `answersByQuestionId[questionId]`。
 11. `quiz-renderer.js` 基于最新 `answersByQuestionId` 局部重绘题目列表选中态。
-12. `navigation.js` 再切换 `home`、`quiz`、`result` 的显隐状态，并同步更新 `currentPage = 'quiz'`。
+12. `quiz-renderer.js` 调用 `progress.js`，基于当前可见题目计算 `currentCompletedCount` 与进度比例，并刷新进度文本和进度条宽度。
+13. `quiz-renderer.js` 调用 `actions.js`，根据 `currentCompletedCount` 与 `currentVisibleQuestionTotal` 切换底部提示文案与提交按钮禁用状态。
+14. `navigation.js` 再切换 `home`、`quiz`、`result` 的显隐状态，并同步更新 `currentPage = 'quiz'`。
 
-这条数据流当前只覆盖“开始测试 -> 新一轮测试初始化 -> 题目列表渲染 -> 单题答题写入与改选 -> 进入 quiz 页面后的本地状态维护”，不代表完整测试流程已经打通。
+这条数据流当前只覆盖“开始测试 -> 新一轮测试初始化 -> 题目列表渲染 -> 单题答题写入与改选 -> 进度/提交态联动刷新 -> 进入 quiz 页面后的本地状态维护”，不代表完整测试流程已经打通。
 
 ## 六、当前结论
 
-当前架构方向未变，仍严格遵循批准文档。Step 12 之后，项目已经从“进入测试页时可按当前轮次状态渲染整页题目列表结构”推进到“进入测试页后可完成单题作答与改选，并把最新选择写入运行时状态”。进度、隐藏题插入、评分、匹配、结果页与完整交互闭环仍全部保留到后续 Step 单独实现。
+当前架构方向未变，仍严格遵循批准文档。Step 13 之后，项目已经从“进入测试页后可完成单题作答与改选，并把最新选择写入运行时状态”推进到“可基于当前可见题目实时刷新进度显示与提交按钮状态”。隐藏题插入、评分、匹配、结果页与完整交互闭环仍全部保留到后续 Step 单独实现。
