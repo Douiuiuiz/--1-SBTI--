@@ -3,12 +3,12 @@
 ## 文档信息
 
 - **文档标题**：SBTI 复刻项目架构文档
-- **版本号**：v1.8
+- **版本号**：v1.9
 - **更新时间**：2026-04-18
 
 ## 一、项目整体目标架构说明
 
-本文档记录的是 **批准架构与当前已落地的结构状态**。截至 Step 14，项目已经完成：
+本文档记录的是 **批准架构与当前已落地的结构状态**。截至 Step 15，项目已经完成：
 
 1. 目录结构初始化
 2. `index.html` 三页面 section 骨架
@@ -23,8 +23,9 @@
 11. 单题作答与改选
 12. 进度更新与提交按钮状态
 13. 饮酒隐藏题插入与状态修正
+14. 评分逻辑与 15 维 L / M / H 计算
 
-当前仍未进入评分计算、结果匹配与结果页渲染阶段。
+当前仍未进入结果匹配与结果页渲染阶段。
 
 固定原则保持不变：
 
@@ -173,23 +174,30 @@ const appState = {
    - 按条件插入隐藏饮酒题
    - 当前轮次题目序列生成
    - 新一轮测试状态初始化
-6. `assets/js/ui/navigation.js`
+6. `assets/js/logic/scoring.js`
+   截至 Step 15，负责：
+   - 从运行时答案中读取常规题分值
+   - 仅以 `questions.js` 中的常规题参与 15 维汇总
+   - 按 `dimension` 聚合总分
+   - 将维度总分映射为 L / M / H
+   - 生成结构化 `dimensionScores` 对象并写入状态
+7. `assets/js/ui/navigation.js`
    当前负责：
    - `home -> quiz` 页面切换
    - `quiz -> home` 页面切换
    - 在进入测试页前触发新一轮题序初始化
-7. `assets/js/ui/progress.js`
+8. `assets/js/ui/progress.js`
    当前负责：
    - 基于 `answersByQuestionId` 与当前可见题目序列计算完成题数
    - 计算当前进度比例
    - 更新进度文本与进度条宽度
    - 回写 `currentCompletedCount`
-8. `assets/js/ui/actions.js`
+9. `assets/js/ui/actions.js`
    当前负责：
    - 根据当前完成度切换底部提示文案
    - 在未答完前保持提交按钮禁用
    - 在答完全部当前可见题后启用提交按钮
-9. `assets/js/app.js`
+10. `assets/js/app.js`
    作为应用入口，负责初始化默认首页状态，并在启动时触发首页渲染。
 
 ### 3.4 当前测试页状态
@@ -205,6 +213,7 @@ const appState = {
 7. 隐藏题插入后，`currentVisibleQuestionTotal` 会从 `31` 切换为 `32`，且已答题答案保持不丢失。
 8. `answersByQuestionId` 已能记录单题最新选择，并驱动当前题卡选中态回显。
 9. 进度统计与提交按钮解锁已经接入当前答题流，并会在隐藏题插入后立即按新题量口径刷新。
+10. `dimensionScores` 已可由 `scoring.js` 根据常规题答案独立计算，并写回运行时状态。
 
 ### 3.5 尚未落地的结构职责
 
@@ -212,8 +221,8 @@ const appState = {
 
 1. `quiz-renderer.js`
    提交后的结果流转。
-2. `scoring.js`、`matcher.js`、`result-resolver.js`、`result-renderer.js`
-   评分、匹配、结果解析与结果页渲染。
+2. `matcher.js`、`result-resolver.js`、`result-renderer.js`
+   匹配、结果解析与结果页渲染。
 
 ## 四、页面组织方式
 
@@ -260,7 +269,7 @@ const appState = {
 
 ## 五、主要数据流关系
 
-截至 Step 14，当前已落地的主要数据流如下：
+截至 Step 15，当前已落地的主要数据流如下：
 
 1. `app.js` 初始化首页状态。
 2. `app.js` 调用 `renderHomePage()`。
@@ -278,9 +287,10 @@ const appState = {
 14. `quiz-renderer.js` 调用 `progress.js`，基于当前可见题目计算 `currentCompletedCount` 与进度比例，并刷新进度文本和进度条宽度。
 15. `quiz-renderer.js` 调用 `actions.js`，根据 `currentCompletedCount` 与 `currentVisibleQuestionTotal` 切换底部提示文案与提交按钮禁用状态。
 16. `navigation.js` 再切换 `home`、`quiz`、`result` 的显隐状态，并同步更新 `currentPage = 'quiz'`。
+17. 当后续流程需要评分时，`scoring.js` 只读取 `questions.js` 对应的答案并计算 15 维 `dimensionScores`，再写回 `store.js`。
 
-这条数据流当前只覆盖“开始测试 -> 新一轮测试初始化 -> 题目列表渲染 -> 单题答题写入与改选 -> 隐藏题按条件插入 -> 进度/提交态联动刷新 -> 进入 quiz 页面后的本地状态维护”，不代表完整测试流程已经打通。
+这条数据流当前只覆盖“开始测试 -> 新一轮测试初始化 -> 题目列表渲染 -> 单题答题写入与改选 -> 隐藏题按条件插入 -> 进度/提交态联动刷新 -> 常规题 15 维评分可独立计算 -> 进入 quiz 页面后的本地状态维护”，不代表完整测试流程已经打通。
 
 ## 六、当前结论
 
-当前架构方向未变，仍严格遵循批准文档。Step 14 之后，项目已经从“可基于当前可见题目实时刷新进度显示与提交按钮状态”推进到“可在命中固定特殊题饮酒条件后按运行时状态动态插入隐藏饮酒题，并立即修正总题数、进度与提交状态”。评分、匹配、结果页与完整交互闭环仍全部保留到后续 Step 单独实现。
+当前架构方向未变，仍严格遵循批准文档。Step 15 之后，项目已经从“可在命中固定特殊题饮酒条件后按运行时状态动态插入隐藏饮酒题，并立即修正总题数、进度与提交状态”推进到“可基于常规题答案独立计算 15 维总分与 L / M / H 等级，并写入 `dimensionScores` 状态”。结果匹配、特殊结果覆盖、结果页与完整交互闭环仍全部保留到后续 Step 单独实现。
