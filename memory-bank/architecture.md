@@ -2,13 +2,13 @@
 
 ## 文档信息
 
-* **文档标题**：SBTI 复刻项目架构文档
-* **版本号**：v1.3
+* **文档标题**：SBTI 复刻项目架构文档。
+* **版本号**：v1.4
 * **更新时间**：2026-04-18
 
 ## 一、项目整体目标架构说明
 
-本文档记录的是 **批准架构与当前已落地的结构状态**。截至 Step 06，项目已经完成：
+本文档记录的是 **批准架构与当前已落地的结构状态**。截至 Step 10，项目已经完成：
 
 1. 目录结构初始化
 2. `index.html` 三页面 section 骨架
@@ -16,8 +16,11 @@
 4. 应用入口与基础状态对象
 5. 首页静态内容与外链配置
 6. 首页渲染与最小 `home -> quiz` 页面切换入口
+7. 题库、特殊题、维度、结果与静态内容数据文件
+8. 测试页静态骨架
+9. 新一轮测试题目序列生成与固定补充题插入
 
-当前仍然没有进入题目数据、题目流、提交逻辑、评分逻辑、结果逻辑、结果页渲染与完整页面流转实现阶段。本文档的作用仍然是固定目录结构、模块边界、页面骨架、文件职责与主要数据流关系，不扩展任何超出批准技术边界的实现方向。
+当前仍未进入真实题目列表渲染、答题交互、进度计算、提交判断、隐藏饮酒题插入、评分计算、结果匹配与结果页渲染阶段。
 
 固定原则保持不变：
 
@@ -36,58 +39,58 @@
 
 ```text
 /
-├── index.html
-├── AGENTS.md
-├── README.md
-├── memory-bank/
-│   ├── product-requirements.md
-│   ├── tech-stack.md
-│   ├── implementation-plan.md
-│   ├── architecture.md
-│   └── progress.md
-├── assets/
-│   ├── css/
-│   │   ├── base.css
-│   │   ├── layout.css
-│   │   ├── components.css
-│   │   └── pages.css
-│   ├── js/
-│   │   ├── app.js
-│   │   ├── config/
-│   │   │   └── links.js
-│   │   ├── data/
-│   │   │   ├── questions.js
-│   │   │   ├── special-questions.js
-│   │   │   ├── dimensions.js
-│   │   │   ├── result-patterns.js
-│   │   │   ├── special-results.js
-│   │   │   └── static-content.js
-│   │   ├── state/
-│   │   │   └── store.js
-│   │   ├── renderers/
-│   │   │   ├── home-renderer.js
-│   │   │   ├── quiz-renderer.js
-│   │   │   └── result-renderer.js
-│   │   ├── logic/
-│   │   │   ├── question-flow.js
-│   │   │   ├── scoring.js
-│   │   │   ├── matcher.js
-│   │   │   └── result-resolver.js
-│   │   ├── ui/
-│   │   │   ├── navigation.js
-│   │   │   ├── progress.js
-│   │   │   ├── actions.js
-│   │   │   └── collapsible.js
-│   │   └── utils/
-│   │       ├── dom.js
-│   │       ├── array.js
-│   │       ├── scroll.js
-│   │       └── format.js
-│   └── images/
-│       ├── posters/
-│       ├── icons/
-│       └── common/
-└── favicon.ico
+├─ index.html
+├─ AGENTS.md
+├─ README.md
+├─ memory-bank/
+│  ├─ product-requirements.md
+│  ├─ tech-stack.md
+│  ├─ implementation-plan.md
+│  ├─ architecture.md
+│  └─ progress.md
+├─ assets/
+│  ├─ css/
+│  │  ├─ base.css
+│  │  ├─ layout.css
+│  │  ├─ components.css
+│  │  └─ pages.css
+│  ├─ js/
+│  │  ├─ app.js
+│  │  ├─ config/
+│  │  │  └─ links.js
+│  │  ├─ data/
+│  │  │  ├─ questions.js
+│  │  │  ├─ special-questions.js
+│  │  │  ├─ dimensions.js
+│  │  │  ├─ result-patterns.js
+│  │  │  ├─ special-results.js
+│  │  │  └─ static-content.js
+│  │  ├─ state/
+│  │  │  └─ store.js
+│  │  ├─ renderers/
+│  │  │  ├─ home-renderer.js
+│  │  │  ├─ quiz-renderer.js
+│  │  │  └─ result-renderer.js
+│  │  ├─ logic/
+│  │  │  ├─ question-flow.js
+│  │  │  ├─ scoring.js
+│  │  │  ├─ matcher.js
+│  │  │  └─ result-resolver.js
+│  │  ├─ ui/
+│  │  │  ├─ navigation.js
+│  │  │  ├─ progress.js
+│  │  │  ├─ actions.js
+│  │  │  └─ collapsible.js
+│  │  └─ utils/
+│  │     ├─ dom.js
+│  │     ├─ array.js
+│  │     ├─ scroll.js
+│  │     └─ format.js
+│  └─ images/
+│     ├─ posters/
+│     ├─ icons/
+│     └─ common/
+└─ favicon.ico
 ```
 
 ## 三、当前已落地结构状态
@@ -97,27 +100,25 @@
 `index.html` 当前已经稳定提供以下根节点与挂载点：
 
 1. 根 section：
-* `#home`
-* `#quiz`
-* `#result`
-
+   * `#home`
+   * `#quiz`
+   * `#result`
 2. 挂载点：
-* `#home-content`
-* `#quiz-progress`
-* `#quiz-questions`
-* `#quiz-actions`
-* `#result-hero`
-* `#result-details`
-* `#author-message`
-
+   * `#home-content`
+   * `#quiz-progress`
+   * `#quiz-questions`
+   * `#quiz-actions`
+   * `#result-hero`
+   * `#result-details`
+   * `#author-message`
 3. 默认显隐：
-* `home` 默认可见
-* `quiz` 默认隐藏
-* `result` 默认隐藏
+   * `home` 默认可见
+   * `quiz` 默认隐藏
+   * `result` 默认隐藏
 
 ### 3.2 基础状态
 
-`assets/js/state/store.js` 已经落地为唯一运行时状态源，当前状态字段固定为：
+`assets/js/state/store.js` 已落地为唯一运行时状态源，当前状态字段固定为：
 
 ```js
 const appState = {
@@ -133,85 +134,109 @@ const appState = {
 };
 ```
 
-该模块当前只负责：
+该模块当前负责：
 
 1. 读取状态
 2. 更新状态
 3. 重置测试状态
 
-该模块当前仍不负责 DOM 操作与页面渲染。
+该模块不承担 DOM 操作与页面渲染。
 
-### 3.3 首页已落地模块
-
-截至 Step 06，首页相关结构已经从“纯挂载点”进入“部分实现”状态：
+### 3.3 已落地模块职责
 
 1. `assets/js/data/static-content.js`
-负责首页静态内容与作者静态内容占位。
+负责首页与结果页所需的静态内容。
 
 2. `assets/js/config/links.js`
 负责首页外链目标配置。
 
 3. `assets/js/renderers/home-renderer.js`
-负责读取首页静态内容与外链配置，并渲染到 `#home-content`。当前已渲染：
-* 首页标题区
-* “开始测试”按钮
-* 原作者信息区
-* 外链模块
-* “关于本镜像”说明区
+负责读取首页静态内容与外链配置，并渲染到 `#home-content`。
 
-4. `assets/js/ui/navigation.js`
-当前只负责最小 `home -> quiz` 显隐切换，并同步更新 `currentPage`。
+4. `assets/js/renderers/quiz-renderer.js`
+当前只负责渲染测试页静态骨架，不负责真实题目列表与答题交互。
 
-5. `assets/js/app.js`
-作为应用入口，当前负责初始化默认首页状态，并在启动时触发首页渲染。
+5. `assets/js/logic/question-flow.js`
+截至 Step 10，已开始承担：
+   * 常规题打乱
+   * 固定补充题插入
+   * 当前轮次题目序列生成
+   * 新一轮测试状态初始化
 
-### 3.4 尚未落地的结构职责
+6. `assets/js/ui/navigation.js`
+当前负责：
+   * `home -> quiz` 页面切换
+   * `quiz -> home` 页面切换
+   * 在进入测试页前触发新一轮题序初始化
+
+7. `assets/js/app.js`
+作为应用入口，负责初始化默认首页状态，并在启动时触发首页渲染。
+
+### 3.4 当前测试页状态
+
+测试页当前已经进入“静态框架 + 运行时题序已生成，但未渲染真实题目”的阶段：
+
+1. 页面骨架已存在。
+2. 点击“开始测试”后会生成本轮题目序列。
+3. 当前轮次题目序列包含全部 30 道常规题和 1 道固定补充题。
+4. `currentVisibleQuestionTotal` 在新一轮开始时写为 `31`。
+5. 隐藏饮酒题尚未接入。
+6. 真实题目列表尚未渲染到 DOM。
+
+### 3.5 尚未落地的结构职责
 
 以下职责仍保留为后续 Step 实现，不得提前写入当前模块：
 
-1. `questions.js`、`special-questions.js`、`dimensions.js`
-尚未落地正式题目与维度数据。
+1. `quiz-renderer.js`
+真实题目列表渲染、答题选中态与真实进度展示。
 
-2. `quiz-renderer.js`
-尚未开始题目序列渲染、进度渲染、操作区逻辑接入。
+2. `progress.js`、`actions.js`
+完成度统计、提示文案切换、提交按钮解禁逻辑。
 
 3. `question-flow.js`
-尚未开始题目序列生成、固定补充题插入、隐藏题插入。
+隐藏饮酒题按条件插入。
 
-4. `progress.js`、`actions.js`
-尚未开始进度计算、提交状态控制、答题交互。
-
-5. `scoring.js`、`matcher.js`、`result-resolver.js`、`result-renderer.js`
-尚未开始评分、匹配、结果解析与结果页渲染。
+4. `scoring.js`、`matcher.js`、`result-resolver.js`、`result-renderer.js`
+评分、匹配、结果解析与结果页渲染。
 
 ## 四、页面组织方式
 
 ### 4.1 首页
 
-首页当前由 `home-renderer.js` 输出到 `#home-content`，并保持以下结构职责：
+首页当前由 `home-renderer.js` 输出到 `#home-content`，负责：
 
 1. 展示标题与进入测试入口
 2. 展示原作者信息区
 3. 展示首页外链模块
 4. 展示“关于本镜像”说明区
 
-当前首页不负责：
+首页当前不负责：
 
-1. 生成题目序列
-2. 初始化题目数据
-3. 渲染测试页题目
-4. 渲染结果页内容
+1. 直接生成题目列表 DOM
+2. 直接维护测试状态对象
+3. 渲染结果页内容
 
 ### 4.2 测试页
 
-测试页当前仍只保留骨架挂载点。Step 06 之后唯一新增的行为是：点击首页“开始测试”按钮后，允许切换到测试页骨架显示。
+测试页当前由两部分组成：
 
-当前测试页仍不负责：
+1. `question-flow.js`
+在进入测试流时生成本轮题序并写入运行时状态。
 
-1. 题目序列展示
-2. 进度展示
-3. 提交逻辑
-4. 评分逻辑
+2. `quiz-renderer.js`
+负责渲染静态 quiz 骨架，包括：
+   * 进度占位区
+   * 题目列表占位区
+   * 底部提示占位区
+   * 返回首页按钮
+   * 默认禁用的提交按钮
+
+测试页当前仍不负责：
+
+1. 真实题目列表渲染
+2. 答题交互
+3. 真实进度展示
+4. 提交逻辑
 
 ### 4.3 结果页
 
@@ -219,18 +244,20 @@ const appState = {
 
 ## 五、主要数据流关系
 
-截至 Step 06，当前已落地的最小数据流如下：
+截至 Step 10，当前已落地的主要数据流如下：
 
-1. `app.js` 初始化首页状态
-2. `app.js` 调用 `renderHomePage()`
-3. `home-renderer.js` 从 `static-content.js` 与 `links.js` 读取数据
-4. `home-renderer.js` 输出首页 DOM 到 `#home-content`
-5. 点击“开始测试”按钮后调用 `showQuizPage()`
-6. `navigation.js` 负责切换 `home`、`quiz`、`result` 的显隐状态
-7. `navigation.js` 更新 `store.js` 中的 `currentPage`
+1. `app.js` 初始化首页状态。
+2. `app.js` 调用 `renderHomePage()`。
+3. `home-renderer.js` 从 `static-content.js` 与 `links.js` 读取数据并渲染首页。
+4. 点击“开始测试”按钮后调用 `showQuizPage()`。
+5. `navigation.js` 在切到测试页前调用 `startNewTestRound()`。
+6. `question-flow.js` 先重置旧测试态，再打乱常规题并插入固定补充题，生成新的 `currentQuestionSequence`。
+7. `question-flow.js` 将 `currentQuestionSequence`、`currentVisibleQuestionTotal = 31` 等新一轮状态写入 `store.js`。
+8. `navigation.js` 再渲染现有测试页静态骨架，并切换 `home`、`quiz`、`result` 的显隐状态。
+9. `navigation.js` 同步更新 `currentPage = 'quiz'`。
 
-这个数据流目前只覆盖首页展示与最小入口切换，不代表完整测试流程已经开始。
+这条数据流当前只覆盖“开始测试 -> 新一轮测试初始化 -> 进入 quiz 骨架”，不代表完整测试流程已经打通。
 
 ## 六、当前结论
 
-当前架构方向未变化，仍严格遵循批准文档。Step 06 之后，项目已从“页面骨架存在”推进到“首页模块部分可运行”，但测试流、评分流、结果流和完整交互闭环仍全部保留到后续 Step 单独实现。
+当前架构方向未变，仍严格遵循批准文档。Step 10 之后，项目已从“首页能进入测试页骨架”推进到“首页进入测试页时可先生成本轮 31 题序列并写入状态”。真实题目渲染、答题、进度、隐藏题插入、评分、匹配、结果页与完整交互闭环仍全部保留到后续 Step 单独实现。

@@ -1,4 +1,5 @@
 import { updateState } from '../state/store.js';
+import { startNewTestRound } from '../logic/question-flow.js';
 import { renderQuizPage } from '../renderers/quiz-renderer.js';
 
 const getPageSections = () => ({
@@ -14,6 +15,7 @@ export const showQuizPage = () => {
     return;
   }
 
+  startNewTestRound();
   renderQuizPage();
 
   home.hidden = true;
