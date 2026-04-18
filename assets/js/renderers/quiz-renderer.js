@@ -1,21 +1,21 @@
-import { getState } from '../state/store.js';
+import { getState, updateState } from '../state/store.js';
 
 const OPTION_MARKERS = ['A', 'B', 'C', 'D'];
 
-const createOptionButton = (questionId, option, optionIndex) => `
+const createOptionButton = (questionId, option, optionIndex, selectedValue) => `
   <button
     type="button"
-    class="quiz-option-button"
+    class="quiz-option-button${selectedValue === option.value ? ' is-selected' : ''}"
     data-question-id="${questionId}"
     data-option-value="${option.value}"
-    aria-pressed="false"
+    aria-pressed="${selectedValue === option.value}"
   >
     <span class="quiz-option-marker">${OPTION_MARKERS[optionIndex] || optionIndex + 1}</span>
     <span class="quiz-option-label">${option.label}</span>
   </button>
 `;
 
-const createQuestionCard = (question, index) => `
+const createQuestionCard = (question, index, answersByQuestionId) => `
   <article class="quiz-question-card" data-question-id="${question.id}">
     <div class="quiz-question-meta">
       <span class="quiz-question-order">第 ${index + 1} 题</span>
@@ -26,11 +26,50 @@ const createQuestionCard = (question, index) => `
     <h3 class="quiz-question-text">${question.text}</h3>
     <div class="quiz-option-list" role="list">
       ${question.options
-        .map((option, optionIndex) => createOptionButton(question.id, option, optionIndex))
+        .map((option, optionIndex) => (
+          createOptionButton(question.id, option, optionIndex, answersByQuestionId[question.id])
+        ))
         .join('')}
     </div>
   </article>
 `;
+
+const renderQuestionList = (questionsContainer, currentQuestionSequence, answersByQuestionId) => {
+  questionsContainer.innerHTML = `
+    <div class="quiz-question-list" id="quiz-question-list">
+      ${currentQuestionSequence
+        .map((question, index) => createQuestionCard(question, index, answersByQuestionId))
+        .join('')}
+    </div>
+  `;
+};
+
+const handleQuestionOptionClick = (event) => {
+  const optionButton = event.target.closest('.quiz-option-button');
+
+  if (!optionButton) {
+    return;
+  }
+
+  const { questionId, optionValue } = optionButton.dataset;
+  const { answersByQuestionId } = getState();
+
+  updateState({
+    answersByQuestionId: {
+      ...answersByQuestionId,
+      [questionId]: Number(optionValue)
+    }
+  });
+
+  const questionsContainer = document.querySelector('#quiz-questions');
+  const { currentQuestionSequence, answersByQuestionId: latestAnswersByQuestionId } = getState();
+
+  if (!questionsContainer) {
+    return;
+  }
+
+  renderQuestionList(questionsContainer, currentQuestionSequence, latestAnswersByQuestionId);
+};
 
 export const renderQuizPage = () => {
   const progressContainer = document.querySelector('#quiz-progress');
@@ -41,7 +80,11 @@ export const renderQuizPage = () => {
     return;
   }
 
-  const { currentQuestionSequence, currentVisibleQuestionTotal } = getState();
+  const {
+    currentQuestionSequence,
+    currentVisibleQuestionTotal,
+    answersByQuestionId
+  } = getState();
 
   progressContainer.innerHTML = `
     <div class="quiz-progress-shell">
@@ -54,11 +97,8 @@ export const renderQuizPage = () => {
     </div>
   `;
 
-  questionsContainer.innerHTML = `
-    <div class="quiz-question-list" id="quiz-question-list">
-      ${currentQuestionSequence.map((question, index) => createQuestionCard(question, index)).join('')}
-    </div>
-  `;
+  renderQuestionList(questionsContainer, currentQuestionSequence, answersByQuestionId);
+  questionsContainer.onclick = handleQuestionOptionClick;
 
   actionsContainer.innerHTML = `
     <div class="quiz-actions-shell">
