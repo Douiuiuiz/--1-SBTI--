@@ -1,6 +1,10 @@
 import { ensureHiddenDrinkQuestionInserted } from '../logic/question-flow.js';
+import { updateFinalResult } from '../logic/result-resolver.js';
+import { updateDimensionScores } from '../logic/scoring.js';
+import { renderResultPage } from '../renderers/result-renderer.js';
 import { getState, updateState } from '../state/store.js';
 import { updateQuizActions } from '../ui/actions.js';
+import { showResultPage } from '../ui/navigation.js';
 import { updateQuizProgress } from '../ui/progress.js';
 
 const OPTION_MARKERS = ['A', 'B', 'C', 'D'];
@@ -50,6 +54,19 @@ const renderQuestionList = (questionsContainer, currentQuestionSequence, answers
 const syncQuizUiState = () => {
   updateQuizProgress();
   updateQuizActions();
+};
+
+const handleQuizSubmit = (event) => {
+  const submitButton = event.currentTarget;
+
+  if (submitButton.disabled) {
+    return;
+  }
+
+  updateDimensionScores();
+  updateFinalResult();
+  renderResultPage();
+  showResultPage();
 };
 
 const handleQuestionOptionClick = (event) => {
@@ -125,6 +142,12 @@ export const renderQuizPage = () => {
       </div>
     </div>
   `;
+
+  const submitButton = document.querySelector('#quiz-submit-button');
+
+  if (submitButton) {
+    submitButton.onclick = handleQuizSubmit;
+  }
 
   syncQuizUiState();
 };

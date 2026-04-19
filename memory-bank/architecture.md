@@ -312,3 +312,47 @@ const appState = {
 ## 六、当前结论
 
 当前架构方向未变，仍严格遵循批准文档。Step 16 之后，项目已经从“可基于常规题答案独立计算 15 维总分与 L / M / H 等级，并写入 `dimensionScores` 状态”推进到“可基于 `dimensionScores` 完成常规人格匹配，并解析出不污染源数据对象的运行时 `finalResult`”。特殊结果覆盖、结果页与完整交互闭环仍全部保留到后续 Step 单独实现。
+## Step 17 更新
+
+### 结果页模块职责
+
+1. `assets/js/logic/result-resolver.js`
+   - 在常规结果解析之上补充最终覆盖规则
+   - 优先根据隐藏饮酒题答案决定是否输出 `DRUNK`
+   - 未命中 `DRUNK` 时再读取常规最佳匹配
+   - 常规最佳匹配度低于 `0.6` 时输出 `HHHH`
+   - 统一生成页面使用的运行时 `finalResult` 对象并写入 `store.finalResult`
+
+2. `assets/js/renderers/result-renderer.js`
+   - 读取运行时 `finalResult`
+   - 渲染 `#result-hero` 顶部双区块
+   - 渲染 `#result-details` 中的长段解读、十五维摘要与友情提示
+   - 渲染 `#author-message` 中独立的作者话术折叠区
+
+3. `assets/js/ui/collapsible.js`
+   - 只负责作者的话展开/收起交互
+   - 不参与结果判断，不读取人格结果字段
+
+4. `assets/js/ui/navigation.js`
+   - 现已补充最小 `quiz -> result` 可见性切换
+   - 仍未进入 Step 18 的返回首页、重新测试与滚动重置逻辑
+
+### 当前主要数据流补充
+
+在 Step 16 的数据流基础上，当前新增：
+
+1. 用户点击测试页提交按钮
+2. `quiz-renderer.js` 触发 `updateDimensionScores()`
+3. `quiz-renderer.js` 触发 `updateFinalResult()`
+4. `result-resolver.js` 生成最终页面级 `finalResult`
+5. `result-renderer.js` 读取 `store.finalResult` 并渲染结果页
+6. `navigation.js` 切换到 `result` 页面
+
+### 当前未落地部分
+
+以下内容仍保留到 Step 18：
+
+1. 结果页回到首页
+2. 结果页重新测试
+3. 滚动重置策略
+4. 样式收尾与部署准备

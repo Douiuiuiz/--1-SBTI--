@@ -50,3 +50,20 @@ export const showHomePage = () => {
     shouldResetScroll: true
   });
 };
+
+export const showResultPage = () => {
+  const { home, quiz, result } = getPageSections();
+
+  if (!home || !quiz || !result) {
+    return;
+  }
+
+  home.hidden = true;
+  quiz.hidden = true;
+  result.hidden = false;
+
+  updateState({
+    currentPage: 'result',
+    shouldResetScroll: true
+  });
+};

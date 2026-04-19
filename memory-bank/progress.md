@@ -79,3 +79,17 @@
 ## 当前结论
 
 Step 16 已完成：常规结果匹配与运行时 `finalResult` 解析已经接入独立逻辑模块，改动范围未超出当前 Step，应停止在本步并等待人工验收。
+## Step 17 更新
+
+- 更新日期：2026-04-18
+- 当前完成 Step：17
+- 当前完成名称：特殊结果覆盖、结果页渲染与作者的话折叠区
+- 已完成内容：
+  - `result-resolver.js` 已接入最终结果解析流，优先判定 `DRUNK`，否则走常规匹配，常规最佳匹配度低于 `60%` 时回退到 `HHHH`
+  - `finalResult` 现在始终以运行时对象形式生成，并写入 `store.finalResult`，源结果对象不被运行时污染
+  - `result-renderer.js` 已可渲染结果页顶部双区块、海报、代码、中文名、匹配度、副标题、长段解读、十五维摘要与友情提示
+  - `collapsible.js` 已实现作者的话折叠交互，且作者区内容仍独立于人格结果对象
+  - `quiz-renderer.js` 已把提交按钮接到 `updateDimensionScores() -> updateFinalResult() -> renderResultPage() -> showResultPage()` 的最小结果流
+  - `navigation.js` 已补充最小 `quiz -> result` 页面切换
+- 当前状态：Step 17 已完成，等待人工验收
+- 下一步计划：如人工验收通过，再进入 Step 18 的返回首页、重新测试、滚动重置、样式收尾与部署准备
