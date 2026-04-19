@@ -1,5 +1,21 @@
 # progress.md
 
+## Step 18 Update
+
+- Updated: 2026-04-19
+- Completed Step: 18
+- Step Name: return home, retest, scroll reset, style finish, and GitHub Pages readiness
+- Completed:
+  - `navigation.js` now supports `quiz -> home`, `result -> home`, and `result -> retest`
+  - returning home now clears in-progress test state so the next start always begins a new round
+  - retest now calls `startNewTestRound()`, regenerates question order, clears old answers, clears hidden-question state, clears dimension scores, clears final result, and re-renders the quiz page
+  - `scroll.js` now handles top reset for page transitions and preserves viewport during hidden-question insertion rerender
+  - result page now includes `#result-home-button` and `#result-retest-button`
+  - quiz/result UI received Step 18 acceptance polish for selected options, disabled submit state, result hero layout, collapsible presentation, and placeholder cleanup
+  - GitHub Pages readiness checked: root entry file exists, relative static asset paths are in place, and no backend/build dependency files were found
+- Current Status: Step 18 completed and waiting for manual validation
+- Next Plan: stop here and wait for manual validation; no further step should begin before approval
+
 ## 文档信息
 
 - **文档标题**：SBTI 复刻项目进度文档

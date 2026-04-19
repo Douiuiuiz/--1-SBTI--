@@ -11,5 +11,6 @@ export const initializeAuthorMessageCollapsible = () => {
 
     toggleButton.setAttribute('aria-expanded', String(!isExpanded));
     content.hidden = isExpanded;
+    toggleButton.classList.toggle('is-expanded', !isExpanded);
   };
 };

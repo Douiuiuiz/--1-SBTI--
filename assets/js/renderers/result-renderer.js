@@ -1,6 +1,7 @@
 import { staticContent } from '../data/static-content.js';
 import { getState } from '../state/store.js';
 import { initializeAuthorMessageCollapsible } from '../ui/collapsible.js';
+import { restartQuizPage, showHomePage } from '../ui/navigation.js';
 
 const formatMatchRate = (matchRate = 0) => `${Math.round(matchRate * 100)}%`;
 
@@ -40,7 +41,7 @@ export const renderResultPage = () => {
         <p class="result-mode-kicker">${staticContent.resultPage.modeKicker}</p>
         <p class="result-code">${finalResult.code}</p>
         <h2 class="result-name">${finalResult.nameZh}</h2>
-        <p class="result-match-rate">匹配度 ${formatMatchRate(finalResult.matchRate)}</p>
+        <p class="result-match-rate">\u5339\u914d\u5ea6 ${formatMatchRate(finalResult.matchRate)}</p>
         <p class="result-subtitle">${finalResult.subtitle}</p>
       </div>
     </div>
@@ -59,6 +60,14 @@ export const renderResultPage = () => {
       <h3 id="result-friendship-title">${staticContent.resultPage.friendshipTipTitle}</h3>
       <p class="result-friendship-text">${finalResult.friendshipTip}</p>
     </section>
+    <div class="result-actions-row">
+      <button type="button" class="result-secondary-button" id="result-home-button">
+        \u8fd4\u56de\u9996\u9875
+      </button>
+      <button type="button" class="result-primary-button" id="result-retest-button">
+        \u91cd\u65b0\u6d4b\u8bd5
+      </button>
+    </div>
   `;
 
   authorContainer.innerHTML = `
@@ -81,4 +90,15 @@ export const renderResultPage = () => {
   `;
 
   initializeAuthorMessageCollapsible();
+
+  const homeButton = document.querySelector('#result-home-button');
+  const retestButton = document.querySelector('#result-retest-button');
+
+  if (homeButton) {
+    homeButton.onclick = showHomePage;
+  }
+
+  if (retestButton) {
+    retestButton.onclick = restartQuizPage;
+  }
 };

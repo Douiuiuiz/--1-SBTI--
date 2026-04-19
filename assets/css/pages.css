@@ -35,3 +35,11 @@
 #result-details {
   min-height: 18rem;
 }
+
+#quiz-progress,
+#quiz-actions,
+#result-hero,
+#result-details,
+#author-message {
+  scroll-margin-top: var(--space-5);
+}

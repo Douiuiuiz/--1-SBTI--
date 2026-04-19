@@ -6,6 +6,7 @@ import { getState, updateState } from '../state/store.js';
 import { updateQuizActions } from '../ui/actions.js';
 import { showResultPage } from '../ui/navigation.js';
 import { updateQuizProgress } from '../ui/progress.js';
+import { preserveScrollPosition } from '../utils/scroll.js';
 
 const OPTION_MARKERS = ['A', 'B', 'C', 'D'];
 
@@ -25,10 +26,8 @@ const createOptionButton = (questionId, option, optionIndex, selectedValue) => `
 const createQuestionCard = (question, index, answersByQuestionId) => `
   <article class="quiz-question-card" data-question-id="${question.id}">
     <div class="quiz-question-meta">
-      <span class="quiz-question-order">第 ${index + 1} 题</span>
-      <span class="quiz-question-dimension" aria-label="dimension hidden">
-        维度隐藏
-      </span>
+      <span class="quiz-question-order">\u7b2c ${index + 1} \u9898</span>
+      <span class="quiz-question-dimension" aria-label="dimension hidden">\u7ef4\u5ea6\u9690\u85cf</span>
     </div>
     <h3 class="quiz-question-text">${question.text}</h3>
     <div class="quiz-option-list" role="list">
@@ -87,19 +86,28 @@ const handleQuestionOptionClick = (event) => {
   });
 
   const questionsContainer = document.querySelector('#quiz-questions');
-  ensureHiddenDrinkQuestionInserted();
-
-  const {
-    currentQuestionSequence,
-    answersByQuestionId: latestAnswersByQuestionId
-  } = getState();
 
   if (!questionsContainer) {
     return;
   }
 
-  renderQuestionList(questionsContainer, currentQuestionSequence, latestAnswersByQuestionId);
-  syncQuizUiState();
+  const hiddenQuestionInserted = ensureHiddenDrinkQuestionInserted();
+  const renderUpdatedQuestionList = () => {
+    const {
+      currentQuestionSequence,
+      answersByQuestionId: latestAnswersByQuestionId
+    } = getState();
+
+    renderQuestionList(questionsContainer, currentQuestionSequence, latestAnswersByQuestionId);
+    syncQuizUiState();
+  };
+
+  if (hiddenQuestionInserted) {
+    preserveScrollPosition(renderUpdatedQuestionList);
+    return;
+  }
+
+  renderUpdatedQuestionList();
 };
 
 export const renderQuizPage = () => {
@@ -134,11 +142,11 @@ export const renderQuizPage = () => {
   actionsContainer.innerHTML = `
     <div class="quiz-actions-shell">
       <p class="quiz-hint-text" id="quiz-hint-text">
-        请先完成当前全部题目后再提交。
+        \u8bf7\u5148\u5b8c\u6210\u5f53\u524d\u5168\u90e8\u9898\u76ee\u540e\u518d\u63d0\u4ea4\u3002
       </p>
       <div class="quiz-button-row">
-        <button type="button" id="quiz-back-home-button">返回首页</button>
-        <button type="button" id="quiz-submit-button" disabled>提交并查看结果</button>
+        <button type="button" id="quiz-back-home-button">\u8fd4\u56de\u9996\u9875</button>
+        <button type="button" id="quiz-submit-button" disabled>\u63d0\u4ea4\u5e76\u67e5\u770b\u7ed3\u679c</button>
       </div>
     </div>
   `;

@@ -1,5 +1,37 @@
 # architecture.md
 
+## Step 18 Update
+
+### Navigation and Round Reset
+1. `assets/js/ui/navigation.js`
+   - `showHomePage()` now acts as a true return-to-home reset entry
+   - `restartQuizPage()` now starts a fully fresh round instead of only switching visible sections
+   - `showQuizPage()` and `showResultPage()` now also apply the approved scroll-top behavior
+
+2. `assets/js/utils/scroll.js`
+   - owns scroll-top behavior for page transitions
+   - owns scroll preservation during hidden-question insertion rerender
+
+### Result Page Structure
+1. `assets/js/renderers/result-renderer.js`
+   - still renders the existing result hero, detail blocks, and author area
+   - now also renders result action buttons `#result-home-button` and `#result-retest-button`
+   - binds those actions without moving navigation logic into the data layer
+
+2. `assets/js/ui/collapsible.js`
+   - still owns only the author-message expand/collapse interaction
+   - now also reflects expanded visual state through a CSS class
+
+### Updated Main Flow
+1. submit quiz
+2. `updateDimensionScores()`
+3. `updateFinalResult()`
+4. `renderResultPage()`
+5. `showResultPage()` and scroll to top
+6. from result page:
+   - `返回首页` => reset runtime test state and show home
+   - `重新测试` => generate a new round, render quiz again, and show quiz
+
 ## 文档信息
 
 - **文档标题**：SBTI 复刻项目架构文档
