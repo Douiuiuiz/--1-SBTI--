@@ -1,31 +1,1556 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SBTI</title>
-  <link rel="stylesheet" href="assets/css/base.css">
-  <link rel="stylesheet" href="assets/css/layout.css">
-  <link rel="stylesheet" href="assets/css/components.css">
-  <link rel="stylesheet" href="assets/css/pages.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>个人专属工作台</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+/* ===================== 全局变量 ===================== */
+:root {
+  --sidebar-bg: #1D2939;
+  --sidebar-text: #98A2B3;
+  --sidebar-active: #FFFFFF;
+  --sidebar-active-bar: #2970C5;
+  --sidebar-hover: #344054;
+  --content-bg: #F9FAFB;
+  --card-bg: #FFFFFF;
+  --text-primary: #344054;
+  --text-secondary: #667085;
+  --btn-primary: #2970C5;
+  --btn-primary-hover: #1D5DA8;
+  --danger: #E74C3C;
+  --warning: #F59E0B;
+  --success: #10B981;
+  --border: #EAECF0;
+  --input-bg: #FFFFFF;
+  --input-border: #D0D5DD;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-hover: 0 4px 12px rgba(0,0,0,0.1), 0 2px 4px rgba(0,0,0,0.06);
+  --radius: 8px;
+  --sidebar-width: 240px;
+  --topbar-height: 56px;
+}
+[data-theme="dark"] {
+  --sidebar-bg: #1D2939;
+  --content-bg: #111827;
+  --card-bg: #1F2937;
+  --text-primary: #E5E7EB;
+  --text-secondary: #9CA3AF;
+  --border: #374151;
+  --input-bg: #374151;
+  --input-border: #4B5563;
+  --shadow: 0 1px 3px rgba(0,0,0,0.3);
+  --shadow-hover: 0 4px 12px rgba(0,0,0,0.4);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: 'Inter', -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif; background:var(--content-bg); color:var(--text-primary); transition:background .3s,color .3s; }
+
+/* ===================== 侧边栏 ===================== */
+#sidebar {
+  position:fixed; left:0; top:0; width:var(--sidebar-width); height:100vh;
+  background:var(--sidebar-bg); display:flex; flex-direction:column;
+  z-index:100; transition:width .3s; overflow:hidden;
+}
+#sidebar.collapsed { width:64px; }
+#sidebar.collapsed .sidebar-text { display:none; }
+.sidebar-logo { padding:20px 16px 16px; }
+.sidebar-logo .logo-icon { width:36px; height:36px; background:var(--btn-primary); border-radius:8px; display:flex; align-items:center; justify-content:center; margin-bottom:8px; }
+.sidebar-logo .logo-icon svg { width:22px; height:22px; fill:#fff; }
+.sidebar-logo .logo-title { font-size:18px; font-weight:700; color:#fff; white-space:nowrap; }
+.sidebar-logo .logo-sub { font-size:11px; color:var(--sidebar-text); white-space:nowrap; }
+.sidebar-profile { padding:0 16px 16px; border-bottom:1px solid rgba(255,255,255,.08); }
+.sidebar-profile .profile-row { display:flex; align-items:center; gap:10px; }
+.sidebar-profile .avatar { width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,#2970C5,#1D5DA8); display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:14px; flex-shrink:0; }
+.sidebar-profile .pname { color:#fff; font-size:14px; font-weight:600; }
+.sidebar-profile .psign { color:var(--sidebar-text); font-size:11px; }
+.nav-menu { flex:1; padding:8px 0; overflow-y:auto; }
+.nav-menu::-webkit-scrollbar { width:0; }
+.nav-item { display:flex; align-items:center; gap:10px; padding:10px 16px; cursor:pointer; color:var(--sidebar-text); font-size:14px; position:relative; transition:all .2s; white-space:nowrap; }
+.nav-item:hover { background:var(--sidebar-hover); color:#D0D5DD; }
+.nav-item.active { color:var(--sidebar-active); background:rgba(41,112,197,.15); }
+.nav-item.active::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--sidebar-active-bar); border-radius:0 3px 3px 0; }
+.nav-item svg { width:18px; height:18px; fill:currentColor; flex-shrink:0; }
+.nav-item .nav-label { transition:opacity .2s; }
+.sidebar-toggle { position:absolute; right:-12px; top:72px; width:24px; height:24px; background:var(--card-bg); border:1px solid var(--border); border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:101; box-shadow:var(--shadow); }
+.sidebar-toggle svg { width:14px; height:14px; fill:var(--text-secondary); }
+
+/* ===================== 主内容区 ===================== */
+#main { margin-left:var(--sidebar-width); transition:margin-left .3s; min-height:100vh; }
+#main.expanded { margin-left:64px; }
+#topbar {
+  height:var(--topbar-height); background:var(--card-bg); border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between; padding:0 24px;
+  position:sticky; top:0; z-index:50;
+}
+.breadcrumb { display:flex; align-items:center; gap:8px; font-size:14px; }
+.breadcrumb .bc-current { color:var(--text-primary); font-weight:600; }
+.topbar-actions { display:flex; align-items:center; gap:12px; }
+.topbar-date { font-size:13px; color:var(--text-secondary); }
+.topbar-btn { width:36px; height:36px; border:1px solid var(--border); background:var(--card-bg); border-radius:8px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all .2s; }
+.topbar-btn:hover { box-shadow:var(--shadow); border-color:var(--btn-primary); }
+.topbar-btn svg { width:16px; height:16px; fill:var(--text-secondary); }
+.topbar-btn:hover svg { fill:var(--btn-primary); }
+.export-btn { padding:6px 14px; font-size:13px; background:var(--btn-primary); color:#fff; border:none; border-radius:8px; cursor:pointer; display:flex; align-items:center; gap:6px; transition:background .2s; }
+.export-btn:hover { background:var(--btn-primary-hover); }
+.export-btn svg { width:14px; height:14px; fill:#fff; }
+
+/* ===================== 页面容器 ===================== */
+.page { display:none; padding:24px; animation:fadeIn .35s ease; }
+.page.active { display:block; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px);} to{opacity:1;transform:translateY(0);} }
+
+/* ===================== 通用组件 ===================== */
+.stat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; margin-bottom:24px; }
+.stat-card { background:var(--card-bg); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); display:flex; align-items:center; gap:14px; transition:box-shadow .2s; }
+.stat-card:hover { box-shadow:var(--shadow-hover); }
+.stat-card .stat-icon { width:44px; height:44px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.stat-card .stat-icon svg { width:22px; height:22px; fill:#fff; }
+.stat-card .stat-val { font-size:28px; font-weight:700; color:var(--text-primary); line-height:1; }
+.stat-card .stat-label { font-size:13px; color:var(--text-secondary); margin-top:4px; }
+.section-card { background:var(--card-bg); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); margin-bottom:20px; }
+.section-title { font-size:16px; font-weight:600; color:var(--text-primary); margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+.section-title svg { width:18px; height:18px; fill:var(--btn-primary); }
+.input, .select, textarea { width:100%; padding:9px 12px; border:1px solid var(--input-border); border-radius:6px; background:var(--input-bg); color:var(--text-primary); font-size:14px; font-family:inherit; transition:border .2s; }
+.input:focus, .select:focus, textarea:focus { outline:none; border-color:var(--btn-primary); box-shadow:0 0 0 3px rgba(41,112,197,.1); }
+textarea { resize:vertical; min-height:70px; }
+.form-row { display:flex; gap:12px; margin-bottom:12px; flex-wrap:wrap; }
+.form-row > * { flex:1; min-width:120px; }
+.form-group { margin-bottom:12px; }
+.form-group label { display:block; font-size:13px; color:var(--text-secondary); margin-bottom:5px; }
+.btn { padding:9px 18px; border:none; border-radius:6px; cursor:pointer; font-size:14px; font-weight:500; display:inline-flex; align-items:center; gap:6px; transition:all .2s; }
+.btn svg { width:15px; height:15px; fill:currentColor; }
+.btn-primary { background:var(--btn-primary); color:#fff; }
+.btn-primary:hover { background:var(--btn-primary-hover); }
+.btn-danger { background:var(--danger); color:#fff; }
+.btn-danger:hover { background:#C0392B; }
+.btn-ghost { background:transparent; color:var(--text-secondary); border:1px solid var(--border); }
+.btn-ghost:hover { border-color:var(--btn-primary); color:var(--btn-primary); }
+.btn-sm { padding:5px 10px; font-size:12px; }
+
+/* 优先级标签 */
+.tag { display:inline-block; padding:2px 10px; border-radius:20px; font-size:11px; font-weight:600; }
+.tag-high { background:rgba(231,76,60,.12); color:var(--danger); }
+.tag-mid { background:rgba(245,158,11,.12); color:var(--warning); }
+.tag-low { background:rgba(16,185,129,.12); color:var(--success); }
+.tag-cat { background:rgba(41,112,197,.1); color:var(--btn-primary); }
+
+/* 列表项 */
+.list-item { display:flex; align-items:center; gap:12px; padding:12px 16px; background:var(--card-bg); border-radius:var(--radius); border:1px solid var(--border); margin-bottom:8px; transition:all .2s; }
+.list-item:hover { box-shadow:var(--shadow-hover); border-color:var(--btn-primary); }
+.list-item.done { opacity:.55; }
+.list-item.done .li-title { text-decoration:line-through; }
+.li-checkbox { width:20px; height:20px; border:2px solid var(--input-border); border-radius:6px; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:all .2s; }
+.li-checkbox.checked { background:var(--success); border-color:var(--success); }
+.li-checkbox.checked svg { width:12px; height:12px; fill:#fff; }
+.li-content { flex:1; min-width:0; }
+.li-title { font-size:14px; font-weight:500; color:var(--text-primary); }
+.li-meta { display:flex; gap:8px; margin-top:4px; flex-wrap:wrap; }
+.li-meta .meta-item { font-size:12px; color:var(--text-secondary); display:flex; align-items:center; gap:3px; }
+.li-actions { display:flex; gap:4px; flex-shrink:0; }
+.icon-btn { width:30px; height:30px; border:none; background:transparent; border-radius:6px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all .15s; }
+.icon-btn:hover { background:var(--content-bg); }
+.icon-btn svg { width:15px; height:15px; fill:var(--text-secondary); }
+.icon-btn.danger:hover svg { fill:var(--danger); }
+
+/* 空状态 */
+.empty-state { text-align:center; padding:48px 20px; }
+.empty-state .empty-icon { width:80px; height:80px; margin:0 auto 16px; opacity:.3; }
+.empty-state .empty-icon svg { width:80px; height:80px; fill:var(--text-secondary); }
+.empty-state .empty-text { font-size:14px; color:var(--text-secondary); }
+
+/* 网格卡片 */
+.card-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:16px; }
+.video-card { background:var(--card-bg); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow); transition:all .2s; border:1px solid var(--border); }
+.video-card:hover { box-shadow:var(--shadow-hover); transform:translateY(-2px); }
+.video-thumb { height:140px; background:linear-gradient(135deg,#667eea,#764ba2); display:flex; align-items:center; justify-content:center; position:relative; }
+.video-thumb .play-icon { width:40px; height:40px; background:rgba(255,255,255,.2); border-radius:50%; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(4px); }
+.video-thumb .play-icon svg { width:18px; height:18px; fill:#fff; margin-left:2px; }
+.video-card-body { padding:14px; }
+.video-card-title { font-size:14px; font-weight:600; color:var(--text-primary); margin-bottom:6px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.video-card-desc { font-size:12px; color:var(--text-secondary); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin-bottom:8px; }
+.video-card-tags { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+.video-card-foot { display:flex; align-items:center; justify-content:space-between; }
+.star-rating { display:flex; gap:1px; }
+.star-rating svg { width:14px; height:14px; fill:#F59E0B; }
+.star-rating svg.empty { fill:var(--border); }
+.platform-badge { position:absolute; top:8px; right:8px; padding:2px 8px; border-radius:4px; font-size:10px; font-weight:600; color:#fff; }
+
+/* 瀑布流 */
+.masonry { column-count:3; column-gap:16px; }
+.masonry-item { break-inside:avoid; margin-bottom:16px; }
+.inspiration-card { background:var(--card-bg); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow); border:1px solid var(--border); border-left:4px solid var(--btn-primary); }
+.inspiration-card.archived { opacity:.6; border-left-color:var(--text-secondary); }
+.inspiration-text { font-size:14px; color:var(--text-primary); line-height:1.6; margin-bottom:8px; white-space:pre-wrap; }
+.inspiration-meta { display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--text-secondary); }
+@media(max-width:768px){ .masonry { column-count:1; } }
+@media(min-width:769px) and (max-width:1100px){ .masonry { column-count:2; } }
+
+/* 日历 */
+.calendar { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+.calendar .cal-head { text-align:center; font-size:12px; font-weight:600; color:var(--text-secondary); padding:4px; }
+.calendar .cal-day { aspect-ratio:1; border:1px solid var(--border); border-radius:6px; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; font-size:13px; color:var(--text-primary); transition:all .2s; position:relative; }
+.calendar .cal-day:hover { border-color:var(--btn-primary); }
+.calendar .cal-day.exercised { background:rgba(16,185,129,.15); border-color:var(--success); color:var(--success); font-weight:600; }
+.calendar .cal-day.exercised::after { content:''; position:absolute; bottom:4px; width:4px; height:4px; border-radius:50%; background:var(--success); }
+.calendar .cal-day.other-month { opacity:.35; }
+.calendar .cal-day.today { border:2px solid var(--btn-primary); }
+
+/* 书籍卡片 */
+.book-card { background:var(--card-bg); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow); border:1px solid var(--border); display:flex; gap:14px; transition:all .2s; }
+.book-card:hover { box-shadow:var(--shadow-hover); }
+.book-cover { width:60px; height:84px; border-radius:4px; flex-shrink:0; display:flex; align-items:center; justify-content:center; }
+.book-cover svg { width:28px; height:28px; fill:rgba(255,255,255,.6); }
+.book-info { flex:1; min-width:0; }
+.book-title { font-size:14px; font-weight:600; color:var(--text-primary); margin-bottom:2px; }
+.book-author { font-size:12px; color:var(--text-secondary); margin-bottom:8px; }
+.progress-bar { height:6px; background:var(--border); border-radius:3px; overflow:hidden; }
+.progress-fill { height:100%; background:var(--btn-primary); border-radius:3px; transition:width .5s; }
+.progress-text { font-size:11px; color:var(--text-secondary); margin-top:3px; }
+
+/* 生词卡片 */
+.word-item { display:flex; align-items:center; gap:10px; padding:10px 14px; background:var(--card-bg); border-radius:6px; border:1px solid var(--border); margin-bottom:6px; }
+.word-item .word-eng { font-size:14px; font-weight:600; color:var(--btn-primary); min-width:100px; }
+.word-item .word-chn { font-size:13px; color:var(--text-primary); flex:1; }
+.word-item.mastered { opacity:.5; }
+.word-item.mastered .word-eng { text-decoration:line-through; color:var(--success); }
+
+/* TAB */
+.tab-bar { display:flex; gap:4px; margin-bottom:20px; background:var(--card-bg); padding:4px; border-radius:8px; box-shadow:var(--shadow); display:inline-flex; }
+.tab-btn { padding:8px 20px; border:none; background:transparent; border-radius:6px; cursor:pointer; font-size:14px; color:var(--text-secondary); font-weight:500; transition:all .2s; }
+.tab-btn.active { background:var(--btn-primary); color:#fff; }
+
+/* 悬浮按钮 */
+.fab { position:fixed; bottom:32px; right:32px; width:56px; height:56px; border-radius:50%; background:var(--btn-primary); color:#fff; border:none; cursor:pointer; box-shadow:0 4px 16px rgba(41,112,197,.4); display:flex; align-items:center; justify-content:center; z-index:90; transition:all .2s; }
+.fab:hover { transform:scale(1.08); background:var(--btn-primary-hover); }
+.fab svg { width:24px; height:24px; fill:#fff; }
+
+/* 模态框 */
+.modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:200; align-items:center; justify-content:center; }
+.modal-overlay.show { display:flex; }
+.modal { background:var(--card-bg); border-radius:12px; padding:24px; width:90%; max-width:520px; max-height:90vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,.15); }
+.modal-title { font-size:18px; font-weight:600; color:var(--text-primary); margin-bottom:16px; }
+.modal-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:20px; }
+.modal-close { position:absolute; top:12px; right:16px; font-size:22px; color:var(--text-secondary); cursor:pointer; background:none; border:none; }
+
+/* 筛选栏 */
+.filter-bar { display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; align-items:center; }
+.filter-bar .select { width:auto; min-width:130px; }
+
+/* 统计图容器 */
+.chart-box { background:var(--card-bg); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); }
+.chart-box canvas { max-height:260px; }
+
+/* 响应式 */
+@media(max-width:768px) {
+  #sidebar { width:64px; }
+  #sidebar .sidebar-text { display:none; }
+  #main { margin-left:64px; }
+  .page { padding:16px; }
+  .stat-grid { grid-template-columns:repeat(2,1fr); }
+}
+</style>
 </head>
 <body>
-  <section id="home" aria-label="home page">
-    <div id="home-content"></div>
+
+<!-- ===================== 侧边栏 ===================== -->
+<aside id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M3 3h8v8H3V3zm10 0h8v5h-8V3zm0 7h8v11h-8V10zM3 13h8v8H3v-8z"/></svg>
+    </div>
+    <div class="logo-title sidebar-text">个人专属工作台</div>
+    <div class="logo-sub sidebar-text">Personal Workbench</div>
+  </div>
+  <div class="sidebar-profile sidebar-text">
+    <div class="profile-row">
+      <div class="avatar">W</div>
+      <div>
+        <div class="pname">WorkBuddy</div>
+        <div class="psign">高效自律，持续迭代</div>
+      </div>
+    </div>
+  </div>
+  <nav class="nav-menu">
+    <div class="nav-item active" data-page="plan">
+      <svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5C3.9 4 3 4.9 3 6v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11zM7 11h5v5H7v-5z"/></svg>
+      <span class="nav-label">每日计划</span>
+    </div>
+    <div class="nav-item" data-page="video">
+      <svg viewBox="0 0 24 24"><path d="M4 6.47L5.76 10H5v6h1.65l1.96 3.42L10.06 18.6 9.2 17h5.6l-.86 1.6 1.45 2.82L17.35 16H19v-6h-.76L20 6.47 18.06 5.4 15.7 9.7 14.25 6.88l-1.45 2.82L10.43 5.4 8.47 6.47 10.34 10H6.66L8.53 6.47 6.57 5.4 4.43 9.14 5.28 10.8 6.13 12.5H4v-6h.76L3 3.47 4.94 2.4 7.3 6.7 8.75 3.88l1.45 2.82L13.57 2.4 15.53 3.47 13.66 7h3.68l1.87-3.53 1.96 1.07L19.24 6.47z"/></svg>
+      <span class="nav-label">爆款视频</span>
+    </div>
+    <div class="nav-item" data-page="inspiration">
+      <svg viewBox="0 0 24 24"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>
+      <span class="nav-label">灵感记录</span>
+    </div>
+    <div class="nav-item" data-page="exercise">
+      <svg viewBox="0 0 24 24"><path d="M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l1-4.4 4.6 2.4v6h-2v-4.6l-3-1.6-1.4 5.8H6.69l2.2-11.2-1.4 1.4v3.4H5.49v-4.6l4.8-4.4 1.6 1.6c1.2 1.2 2.8 2 4.6 2v2c-2.4 0-4.6-1.4-5.6-2.6l-.4 2.6 2.4 5.6z"/></svg>
+      <span class="nav-label">锻炼身体</span>
+    </div>
+    <div class="nav-item" data-page="reading">
+      <svg viewBox="0 0 24 24"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
+      <span class="nav-label">每日阅读</span>
+    </div>
+    <div class="nav-item" data-page="english">
+      <svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95c-.32-1.25-.78-2.45-1.38-3.56 1.84.63 3.37 1.91 4.33 3.56zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56C8.37 18.91 6.84 17.63 5.88 16zm2.95-8H5.08c.96-1.66 2.49-2.94 4.33-3.56C8.81 5.55 8.35 6.75 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2s.07-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95c-.96 1.65-2.49 2.93-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"/></svg>
+      <span class="nav-label">英语学习</span>
+    </div>
+  </nav>
+  <div class="sidebar-toggle" id="sidebarToggle">
+    <svg viewBox="0 0 24 24" id="toggleIcon"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+  </div>
+</aside>
+
+<!-- ===================== 主内容区 ===================== -->
+<div id="main">
+  <header id="topbar">
+    <div class="breadcrumb">
+      <span id="bcCurrent">每日计划</span>
+    </div>
+    <div class="topbar-actions">
+      <span class="topbar-date" id="topDate"></span>
+      <button class="topbar-btn" id="themeToggle" title="切换主题">
+        <svg viewBox="0 0 24 24"><path d="M12 3v2m0 14v2M5.6 5.6l1.4 1.4m10 10l1.4 1.4M3 12h2m14 0h2M5.6 18.4l1.4-1.4m10-10l1.4-1.4M12 7a5 5 0 100 10 5 5 0 000-10z"/></svg>
+      </button>
+      <button class="export-btn" id="exportBtn" title="导出全部数据">
+        <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+        导出数据
+      </button>
+    </div>
+  </header>
+
+  <!-- ============ 页面1：每日计划 ============ -->
+  <section class="page active" id="page-plan">
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-icon" style="background:var(--btn-primary)"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3V3zm10 0h8v5h-8V3zm0 7h8v11h-8V10zM3 13h8v8H3v-8z"/></svg></div><div><div class="stat-val" id="planTotal">0</div><div class="stat-label">今日总任务</div></div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:var(--success)"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div><div><div class="stat-val" id="planDone">0</div><div class="stat-label">已完成</div></div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:var(--warning)"><svg viewBox="0 0 24 24"><path d="M11 2v6h2V2h-2zm-2 6.17L7.41 6.76 6 8.17 8.59 10.76 10 9.34 9 8.17zm6 .83l1.41 1.41L19 8 17.59 6.59 16 8v1zM12 12c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6z"/></svg></div><div><div class="stat-val" id="planPending">0</div><div class="stat-label">待处理</div></div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:var(--danger)"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg></div><div><div class="stat-val" id="planOverdue">0</div><div class="stat-label">逾期任务</div></div></div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>新增任务</div>
+      <div class="form-row">
+        <input class="input" id="planInput" placeholder="输入任务名称..." style="flex:2">
+        <select class="select" id="planPriority">
+          <option value="high">🔴 高优先级</option>
+          <option value="mid" selected>🟡 中优先级</option>
+          <option value="low">🟢 低优先级</option>
+        </select>
+        <input type="time" class="input" id="planTime" style="max-width:130px">
+        <select class="select" id="planCategory">
+          <option value="工作">工作</option>
+          <option value="生活">生活</option>
+          <option value="学习">学习</option>
+        </select>
+        <button class="btn btn-primary" onclick="addTask()"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>添加</button>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title"><svg viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>任务列表</div>
+      <div id="taskList"></div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title"><svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm.01 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>明日快速规划</div>
+      <div class="form-row">
+        <input class="input" id="tomorrowInput" placeholder="输入明日待办，回车快速添加..." onkeypress="if(event.key==='Enter')addTomorrow()">
+        <button class="btn btn-ghost" onclick="addTomorrow()">存入明日计划</button>
+      </div>
+      <div id="tomorrowList" style="margin-top:12px"></div>
+    </div>
   </section>
 
-  <section id="quiz" aria-label="quiz page" hidden>
-    <div id="quiz-progress"></div>
-    <div id="quiz-questions"></div>
-    <div id="quiz-actions"></div>
+  <!-- ============ 页面2：爆款视频 ============ -->
+  <section class="page" id="page-video">
+    <div class="filter-bar">
+      <select class="select" id="videoPlatformFilter" onchange="renderVideos()">
+        <option value="">全部平台</option>
+        <option value="抖音">抖音</option>
+        <option value="小红书">小红书</option>
+        <option value="B站">B站</option>
+        <option value="快手">快手</option>
+      </select>
+      <select class="select" id="videoTrackFilter" onchange="renderVideos()">
+        <option value="">全部赛道</option>
+      </select>
+      <input class="input" id="videoSearch" placeholder="搜索标题或拆解..." oninput="renderVideos()" style="max-width:240px">
+      <button class="btn btn-primary" onclick="openVideoModal()"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>新增收藏</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 280px;gap:16px">
+      <div class="card-grid" id="videoGrid"></div>
+      <div class="chart-box">
+        <div class="section-title" style="margin-bottom:12px"><svg viewBox="0 0 24 24"><path d="M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z"/></svg>赛道收藏分布</div>
+        <canvas id="videoChart"></canvas>
+      </div>
+    </div>
   </section>
 
-  <section id="result" aria-label="result page" hidden>
-    <div id="result-hero"></div>
-    <div id="result-details"></div>
-    <div id="author-message"></div>
+  <!-- ============ 页面3：灵感记录 ============ -->
+  <section class="page" id="page-inspiration">
+    <div class="section-card">
+      <div class="section-title"><svg viewBox="0 0 24 24"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>快速记录灵感</div>
+      <textarea class="input" id="inspText" placeholder="此刻在想什么？随手记下来..." style="min-height:80px"></textarea>
+      <div class="form-row" style="margin-top:12px">
+        <select class="select" id="inspType">
+          <option value="内容选题">内容选题</option>
+          <option value="产品思路">产品思路</option>
+          <option value="生活感悟">生活感悟</option>
+        </select>
+        <input class="input" id="inspTagInput" placeholder="标签，逗号分隔 (如: AI,短视频)" onkeypress="if(event.key==='Enter')addInspiration()">
+        <button class="btn btn-primary" onclick="addInspiration()"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>保存灵感</button>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <input class="input" id="inspSearch" placeholder="🔍 搜索灵感内容..." oninput="renderInspirations()" style="max-width:280px">
+      <select class="select" id="inspTypeFilter" onchange="renderInspirations()">
+        <option value="">全部类型</option>
+        <option value="内容选题">内容选题</option>
+        <option value="产品思路">产品思路</option>
+        <option value="生活感悟">生活感悟</option>
+      </select>
+      <select class="select" id="inspTagFilter" onchange="renderInspirations()">
+        <option value="">全部标签</option>
+      </select>
+      <select class="select" id="inspArchiveFilter" onchange="renderInspirations()">
+        <option value="">全部状态</option>
+        <option value="active">未归档</option>
+        <option value="archived">已归档</option>
+      </select>
+    </div>
+    <div class="masonry" id="inspirationMasonry"></div>
   </section>
 
-  <script type="module" src="assets/js/app.js"></script>
+  <!-- ============ 页面4：锻炼身体 ============ -->
+  <section class="page" id="page-exercise">
+    <div class="section-card">
+      <div class="section-title"><svg viewBox="0 0 24 24"><path d="M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l1-4.4 4.6 2.4v6h-2v-4.6l-3-1.6-1.4 5.8H6.69l2.2-11.2-1.4 1.4v3.4H5.49v-4.6l4.8-4.4 1.6 1.6c1.2 1.2 2.8 2 4.6 2v2c-2.4 0-4.6-1.4-5.6-2.6l-.4 2.6 2.4 5.6z"/></svg>今日打卡</div>
+      <div class="form-row">
+        <select class="select" id="exType">
+          <option value="跑步">🏃 跑步</option>
+          <option value="力量">💪 力量训练</option>
+          <option value="跳绳">🤸 跳绳</option>
+          <option value="瑜伽">🧘 瑜伽</option>
+          <option value="骑行">🚴 骑行</option>
+          <option value="游泳">🏊 游泳</option>
+        </select>
+        <input type="number" class="input" id="exDuration" placeholder="时长(分钟)" min="1">
+        <input type="number" class="input" id="exWeight" placeholder="体重(kg)" step="0.1" style="max-width:140px">
+      </div>
+      <div class="form-group"><textarea class="input" id="exNote" placeholder="今日运动感受..." style="min-height:60px"></textarea></div>
+      <button class="btn btn-primary" onclick="addExercise()"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>提交打卡</button>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-icon" style="background:var(--success)"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div><div><div class="stat-val" id="exTotalDays">0</div><div class="stat-label">累计打卡天数</div></div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:var(--warning)"><svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2z"/></svg></div><div><div class="stat-val" id="exStreak">0</div><div class="stat-label">连续打卡</div></div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:var(--btn-primary)"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3V3zm10 0h8v5h-8V3zm0 7h8v11h-8V10zM3 13h8v8H3v-8z"/></svg></div><div><div class="stat-val" id="exThisWeek">0</div><div class="stat-label">本周打卡</div></div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:#8B5CF6"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3V3zm10 0h8v5h-8V3zm0 7h8v11h-8V10zM3 13h8v8H3v-8z"/></svg></div><div><div class="stat-val" id="exTotalMin">0</div><div class="stat-label">累计运动(分钟)</div></div></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div class="chart-box">
+        <div class="section-title" style="margin-bottom:12px"><svg viewBox="0 0 24 24"><path d="M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99z"/></svg>近7天运动频次</div>
+        <canvas id="exChart"></canvas>
+      </div>
+      <div class="chart-box">
+        <div class="section-title" style="margin-bottom:12px"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 3h8v8H3V3zm10 0h8v5h-8V3zm0 7h8v11h-8V10z" fill="none"/></svg>本月打卡日历</div>
+        <div class="calendar" id="exCalendar"></div>
+      </div>
+    </div>
+
+    <div class="section-card" style="margin-top:16px">
+      <div class="section-title"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3V3zm10 0h8v5h-8V3zm0 7h8v11h-8V10zM3 13h8v8H3v-8z"/></svg>预设训练计划</div>
+      <div id="planList"></div>
+      <div class="form-row" style="margin-top:12px">
+        <input class="input" id="planName" placeholder="计划名称（如：周一胸肩）" style="flex:2">
+        <input class="input" id="planContent" placeholder="训练内容描述">
+        <button class="btn btn-ghost" onclick="saveExercisePlan()">保存计划</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 页面5：每日阅读 ============ -->
+  <section class="page" id="page-reading">
+    <div class="section-card">
+      <div class="section-title"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>今日阅读打卡</div>
+      <div class="form-row">
+        <select class="select" id="readBookSelect"><option value="">选择在读书籍...</option></select>
+        <input type="number" class="input" id="readPages" placeholder="今日阅读页数" min="0" style="max-width:160px">
+      </div>
+      <div class="form-group"><textarea class="input" id="readQuote" placeholder="摘抄金句..." style="min-height:50px"></textarea></div>
+      <div class="form-group"><textarea class="input" id="readNote" placeholder="阅读感悟..." style="min-height:50px"></textarea></div>
+      <button class="btn btn-primary" onclick="submitReadLog()"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>提交打卡</button>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchBookTab('want',this)">想读</button>
+        <button class="tab-btn" onclick="switchBookTab('reading',this)">在读</button>
+        <button class="tab-btn" onclick="switchBookTab('done',this)">已读完</button>
+      </div>
+      <button class="btn btn-primary" onclick="openBookModal()"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>添加书籍</button>
+    </div>
+    <div id="bookList"></div>
+
+    <div class="section-card" style="margin-top:16px">
+      <div class="section-title"><svg viewBox="0 0 24 24"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>摘抄汇总 <button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="exportQuotes()">复制导出</button></div>
+      <div id="quotesList"></div>
+    </div>
+  </section>
+
+  <!-- ============ 页面6：英语学习 ============ -->
+  <section class="page" id="page-english">
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-icon" style="background:var(--btn-primary)"><svg viewBox="0 0 24 24"><path d="M4 6.47L5.76 10H5v6h1.65l1.96 3.42L10.06 18.6 9.2 17h5.6l-.86 1.6 1.45 2.82L17.35 16H19v-6h-.76L20 6.47z"/></svg></div><div><div class="stat-val" id="engTotal">0</div><div class="stat-label">生词总量</div></div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:var(--success)"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div><div><div class="stat-val" id="engMastered">0</div><div class="stat-label">已掌握</div></div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:var(--warning)"><svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2z"/></svg></div><div><div class="stat-val" id="engToday">0</div><div class="stat-label">今日背诵</div></div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:#8B5CF6"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3V3zm10 0h8v5h-8V3zm0 7h8v11h-8V10z"/></svg></div><div><div class="stat-val" id="engDays">0</div><div class="stat-label">连续学习天数</div></div></div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>今日学习打卡</div>
+      <div class="form-row">
+        <input type="number" class="input" id="engNew" placeholder="新词数量" min="0" style="max-width:140px">
+        <input type="number" class="input" id="engReview" placeholder="复习旧词数量" min="0" style="max-width:160px">
+        <input type="number" class="input" id="engMinutes" placeholder="学习时长(分钟)" min="0" style="max-width:170px">
+        <button class="btn btn-primary" onclick="submitEngLog()"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>打卡</button>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>录入生词</div>
+      <div class="form-row">
+        <input class="input" id="wordEng" placeholder="英文单词" style="flex:1">
+        <input class="input" id="wordChn" placeholder="中文释义" style="flex:1">
+        <select class="select" id="wordLevel" style="max-width:130px">
+          <option value="easy">🟢 简单</option>
+          <option value="medium" selected>🟡 中等</option>
+          <option value="hard">🔴 困难</option>
+        </select>
+      </div>
+      <div class="form-group"><textarea class="input" id="wordExample" placeholder="例句（可选）" style="min-height:50px"></textarea></div>
+      <button class="btn btn-primary" onclick="addWord()"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>添加生词</button>
+    </div>
+
+    <div class="filter-bar">
+      <input class="input" id="wordSearch" placeholder="搜索单词..." oninput="renderWords()" style="max-width:240px">
+      <select class="select" id="wordLevelFilter" onchange="renderWords()">
+        <option value="">全部难度</option>
+        <option value="easy">简单</option>
+        <option value="medium">中等</option>
+        <option value="hard">困难</option>
+      </select>
+      <select class="select" id="wordMasteredFilter" onchange="renderWords()">
+        <option value="">全部</option>
+        <option value="unmastered">未掌握</option>
+        <option value="mastered">已掌握</option>
+      </select>
+    </div>
+
+    <div class="chart-box" style="margin-bottom:16px">
+      <div class="section-title" style="margin-bottom:12px"><svg viewBox="0 0 24 24"><path d="M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99z"/></svg>近7天每日背诵量</div>
+      <canvas id="engChart"></canvas>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title"><svg viewBox="0 0 24 24"><path d="M4 6.47L5.76 10H5v6h1.65l1.96 3.42L10.06 18.6 9.2 17h5.6l-.86 1.6 1.45 2.82L17.35 16H19v-6h-.76L20 6.47z"/></svg>生词本</div>
+      <div id="wordList"></div>
+    </div>
+  </section>
+</div>
+
+<!-- ===================== 悬浮灵感按钮 ===================== -->
+<button class="fab" id="inspFab" onclick="quickInspiration()" style="display:none">
+  <svg viewBox="0 0 24 24"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>
+</button>
+
+<!-- ===================== 模态框 ===================== -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" style="position:relative">
+    <button class="modal-close" onclick="closeModal()">&times;</button>
+    <div class="modal-title" id="modalTitle">新增</div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+// ===================== 数据管理 =====================
+const Store = {
+  get(key, def) { try { return JSON.parse(localStorage.getItem('pw_'+key)) || def; } catch { return def; } },
+  set(key, val) { localStorage.setItem('pw_'+key, JSON.stringify(val)); }
+};
+
+// 初始化默认数据
+function initData() {
+  if (!Store.get('tasks')) Store.set('tasks', []);
+  if (!Store.get('tomorrow')) Store.set('tomorrow', []);
+  if (!Store.get('videos')) Store.set('videos', []);
+  if (!Store.get('inspirations')) Store.set('inspirations', []);
+  if (!Store.get('exercises')) Store.set('exercises', []);
+  if (!Store.get('exPlans')) Store.set('exPlans', [
+    { id: 1, name: '周一胸肩', content: '卧推4x10、哑铃飞鸟3x12、推举3x10、侧平举3x15' },
+    { id: 2, name: '周二有氧', content: '跑步30分钟、跳绳1000个、拉伸15分钟' }
+  ]);
+  if (!Store.get('books')) Store.set('books', []);
+  if (!Store.get('readLogs')) Store.set('readLogs', []);
+  if (!Store.get('words')) Store.set('words', []);
+  if (!Store.get('engLogs')) Store.set('engLogs', []);
+}
+
+// ===================== 页面切换 =====================
+const pageNames = { plan:'每日计划', video:'爆款视频', inspiration:'灵感记录', exercise:'锻炼身体', reading:'每日阅读', english:'英语学习' };
+const fabPages = ['plan','video','exercise','reading','english'];
+
+function switchPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelector('.nav-item[data-page="'+page+'"]').classList.add('active');
+  document.getElementById('bcCurrent').textContent = pageNames[page];
+  // FAB 仅在灵感页隐藏
+  document.getElementById('inspFab').style.display = page !== 'inspiration' ? 'flex' : 'none';
+  // 渲染对应页面
+  setTimeout(() => {
+    if (page==='plan') renderTasks();
+    if (page==='video') renderVideos();
+    if (page==='inspiration') renderInspirations();
+    if (page==='exercise') renderExercise();
+    if (page==='reading') renderBooks();
+    if (page==='english') renderEnglish();
+  }, 50);
+}
+
+// 导航点击
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => switchPage(item.dataset.page));
+});
+
+// 侧边栏收起
+document.getElementById('sidebarToggle').addEventListener('click', () => {
+  const sb = document.getElementById('sidebar');
+  const main = document.getElementById('main');
+  sb.classList.toggle('collapsed');
+  main.classList.toggle('expanded');
+  const icon = document.getElementById('toggleIcon');
+  icon.innerHTML = sb.classList.contains('collapsed')
+    ? '<path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/>'
+    : '<path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/>';
+});
+
+// 主题切换
+document.getElementById('themeToggle').addEventListener('click', () => {
+  const html = document.documentElement;
+  const cur = html.getAttribute('data-theme');
+  const next = cur === 'light' ? 'dark' : 'light';
+  html.setAttribute('data-theme', next);
+  Store.set('theme', next);
+  // 重绘图表
+  const activePage = document.querySelector('.nav-item.active').dataset.page;
+  if (activePage==='video') renderVideoChart();
+  if (activePage==='exercise') renderExerciseChart();
+  if (activePage==='english') renderEngChart();
+});
+
+// 日期显示
+function updateDate() {
+  const now = new Date();
+  const days = ['日','一','二','三','四','五','六'];
+  document.getElementById('topDate').textContent =
+    now.getFullYear()+'年'+(now.getMonth()+1)+'月'+now.getDate()+'日 周'+days[now.getDay()];
+}
+
+// 导出数据
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const data = {};
+  ['tasks','tomorrow','videos','inspirations','exercises','exPlans','books','readLogs','words','engLogs'].forEach(k => {
+    data[k] = Store.get(k, []);
+  });
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'workbench-data-'+new Date().toISOString().slice(0,10)+'.json';
+  a.click();
+});
+
+// ===================== 工具函数 =====================
+function uid() { return Date.now() + Math.floor(Math.random()*1000); }
+function todayStr() { return new Date().toISOString().slice(0,10); }
+function priorityLabel(p) { return {high:'高',mid:'中',low:'低'}[p] || '中'; }
+function priorityClass(p) { return {high:'tag-high',mid:'tag-mid',low:'tag-low'}[p] || 'tag-mid'; }
+function escapeHtml(s) { return (s||'').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function emptyState(text, svgPath) {
+  return `<div class="empty-state"><div class="empty-icon"><svg viewBox="0 0 24 24"><path d="${svgPath}"/></svg></div><div class="empty-text">${text}</div></div>`;
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('show'); }
+document.getElementById('modalOverlay').addEventListener('click', e => { if(e.target.id==='modalOverlay') closeModal(); });
+
+// ===================== 页面1：每日计划 =====================
+function addTask() {
+  const name = document.getElementById('planInput').value.trim();
+  if (!name) return;
+  const tasks = Store.get('tasks');
+  tasks.push({
+    id: uid(), name,
+    priority: document.getElementById('planPriority').value,
+    time: document.getElementById('planTime').value || '',
+    category: document.getElementById('planCategory').value,
+    done: false, date: todayStr(), overdue: false
+  });
+  Store.set('tasks', tasks);
+  document.getElementById('planInput').value = '';
+  document.getElementById('planTime').value = '';
+  renderTasks();
+}
+
+function toggleTask(id) {
+  const tasks = Store.get('tasks');
+  const t = tasks.find(x => x.id === id);
+  if (t) { t.done = !t.done; Store.set('tasks', tasks); renderTasks(); }
+}
+
+function deleteTask(id) {
+  Store.set('tasks', Store.get('tasks').filter(t => t.id !== id));
+  renderTasks();
+}
+
+function delayTask(id) {
+  const tasks = Store.get('tasks');
+  const t = tasks.find(x => x.id === id);
+  if (t) {
+    const d = new Date(t.date); d.setDate(d.getDate()+1);
+    t.date = d.toISOString().slice(0,10);
+    Store.set('tasks', tasks);
+    renderTasks();
+  }
+}
+
+function editTask(id) {
+  const tasks = Store.get('tasks');
+  const t = tasks.find(x => x.id === id);
+  if (!t) return;
+  const newName = prompt('编辑任务名称：', t.name);
+  if (newName !== null && newName.trim()) {
+    t.name = newName.trim();
+    Store.set('tasks', tasks);
+    renderTasks();
+  }
+}
+
+function renderTasks() {
+  let tasks = Store.get('tasks').filter(t => t.date === todayStr());
+  // 排序：未完成在前，优先级高在前
+  const pOrder = { high:0, mid:1, low:2 };
+  tasks.sort((a,b) => (a.done-b.done) || (pOrder[a.priority]-pOrder[b.priority]));
+
+  // 统计
+  const total = tasks.length;
+  const done = tasks.filter(t => t.done).length;
+  const pending = total - done;
+  const overdue = tasks.filter(t => !t.done && t.time && isOverdue(t.time)).length;
+  document.getElementById('planTotal').textContent = total;
+  document.getElementById('planDone').textContent = done;
+  document.getElementById('planPending').textContent = pending;
+  document.getElementById('planOverdue').textContent = overdue;
+
+  const list = document.getElementById('taskList');
+  if (!tasks.length) {
+    list.innerHTML = emptyState('暂无计划，快去添加今日任务', 'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14H7v-2h5v2zm5-4H7v-2h10v2zm0-4H7V7h10v2z');
+    renderTomorrow();
+    return;
+  }
+
+  list.innerHTML = tasks.map(t => {
+    const overdueFlag = !t.done && t.time && isOverdue(t.time);
+    return `<div class="list-item ${t.done?'done':''}">
+      <div class="li-checkbox ${t.done?'checked':''}" onclick="toggleTask(${t.id})">
+        ${t.done?'<svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>':''}
+      </div>
+      <div class="li-content">
+        <div class="li-title">${escapeHtml(t.name)}</div>
+        <div class="li-meta">
+          <span class="tag ${priorityClass(t.priority)}">${priorityLabel(t.priority)}优先级</span>
+          <span class="tag tag-cat">${escapeHtml(t.category)}</span>
+          ${t.time?`<span class="meta-item" style="${overdueFlag?'color:var(--danger);font-weight:600':''}">⏰ ${t.time}${overdueFlag?' ⚠ 逾期':''}</span>`:''}
+        </div>
+      </div>
+      <div class="li-actions">
+        <button class="icon-btn" onclick="delayTask(${t.id})" title="延后一天"><svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm.01 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg></button>
+        <button class="icon-btn" onclick="editTask(${t.id})" title="编辑"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button>
+        <button class="icon-btn danger" onclick="deleteTask(${t.id})" title="删除"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
+      </div>
+    </div>`;
+  }).join('');
+  renderTomorrow();
+}
+
+function isOverdue(timeStr) {
+  const now = new Date();
+  const [h,m] = timeStr.split(':').map(Number);
+  return now.getHours() > h || (now.getHours() === h && now.getMinutes() > m);
+}
+
+function addTomorrow() {
+  const input = document.getElementById('tomorrowInput');
+  const name = input.value.trim();
+  if (!name) return;
+  const arr = Store.get('tomorrow');
+  arr.push({ id: uid(), name });
+  Store.set('tomorrow', arr);
+  input.value = '';
+  renderTomorrow();
+}
+
+function renderTomorrow() {
+  const arr = Store.get('tomorrow');
+  const el = document.getElementById('tomorrowList');
+  if (!arr.length) { el.innerHTML = '<div style="font-size:13px;color:var(--text-secondary)">暂无明日计划</div>'; return; }
+  el.innerHTML = arr.map(t => `<div class="word-item" style="border-left:3px solid var(--btn-primary)">
+    <span style="font-size:13px;color:var(--text-primary)">${escapeHtml(t.name)}</span>
+    <button class="icon-btn danger" style="margin-left:auto" onclick="delTomorrow(${t.id})"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12z"/></svg></button>
+  </div>`).join('');
+}
+
+function delTomorrow(id) {
+  Store.set('tomorrow', Store.get('tomorrow').filter(t => t.id !== id));
+  renderTomorrow();
+}
+
+// ===================== 页面2：爆款视频 =====================
+function openVideoModal(editId) {
+  const v = editId ? Store.get('videos').find(x => x.id===editId) : {};
+  document.getElementById('modalTitle').textContent = editId ? '编辑视频' : '新增收藏视频';
+  document.getElementById('modalBody').innerHTML = `
+    <div class="form-group"><label>视频链接</label><input class="input" id="vUrl" value="${v.url||''}" placeholder="粘贴视频链接"></div>
+    <div class="form-group"><label>视频标题</label><input class="input" id="vTitle" value="${v.title||''}" placeholder="视频标题"></div>
+    <div class="form-group"><label>平台</label><select class="select" id="vPlatform">
+      <option value="抖音" ${v.platform==='抖音'?'selected':''}>抖音</option>
+      <option value="小红书" ${v.platform==='小红书'?'selected':''}>小红书</option>
+      <option value="B站" ${v.platform==='B站'?'selected':''}>B站</option>
+      <option value="快手" ${v.platform==='快手'?'selected':''}>快手</option>
+    </select></div>
+    <div class="form-group"><label>赛道标签</label><input class="input" id="vTrack" value="${v.track||''}" placeholder="如：知识科普/搞笑/美妆"></div>
+    <div class="form-group"><label>爆款核心拆解</label><textarea class="input" id="vAnalysis" placeholder="为什么爆款？拆解逻辑...">${v.analysis||''}</textarea></div>
+    <div class="form-group"><label>收藏星级</label><select class="select" id="vStar">
+      ${[5,4,3,2,1].map(s=>`<option value="${s}" ${v.star===s?'selected':''}>${'★'.repeat(s)}${'☆'.repeat(5-s)}</option>`).join('')}
+    </select></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveVideo(${editId||0})">${editId?'保存':'添加'}</button>
+    </div>`;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function saveVideo(editId) {
+  const v = {
+    url: document.getElementById('vUrl').value.trim(),
+    title: document.getElementById('vTitle').value.trim(),
+    platform: document.getElementById('vPlatform').value,
+    track: document.getElementById('vTrack').value.trim(),
+    analysis: document.getElementById('vAnalysis').value.trim(),
+    star: parseInt(document.getElementById('vStar').value)
+  };
+  if (!v.title) return;
+  const videos = Store.get('videos');
+  if (editId) {
+    const idx = videos.findIndex(x => x.id===editId);
+    if (idx>=0) { videos[idx] = {...videos[idx], ...v}; }
+  } else {
+    v.id = uid(); v.date = todayStr(); v.archived = false;
+    videos.unshift(v);
+  }
+  Store.set('videos', videos);
+  closeModal();
+  renderVideos();
+}
+
+function deleteVideo(id) {
+  Store.set('videos', Store.get('videos').filter(v => v.id !== id));
+  renderVideos();
+}
+
+function archiveVideo(id) {
+  const videos = Store.get('videos');
+  const v = videos.find(x => x.id===id);
+  if (v) { v.archived = !v.archived; Store.set('videos', videos); renderVideos(); }
+}
+
+function renderVideos() {
+  const platform = document.getElementById('videoPlatformFilter').value;
+  const track = document.getElementById('videoTrackFilter').value;
+  const search = document.getElementById('videoSearch').value.toLowerCase();
+  let videos = Store.get('videos');
+
+  // 更新赛道筛选选项
+  const tracks = [...new Set(videos.map(v => v.track).filter(Boolean))];
+  const tf = document.getElementById('videoTrackFilter');
+  const curT = tf.value;
+  tf.innerHTML = '<option value="">全部赛道</option>' + tracks.map(t => `<option value="${t}" ${t===curT?'selected':''}>${t}</option>`).join('');
+
+  videos = videos.filter(v => {
+    if (platform && v.platform !== platform) return false;
+    if (track && v.track !== track) return false;
+    if (search && !(v.title||'').toLowerCase().includes(search) && !(v.analysis||'').toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  const grid = document.getElementById('videoGrid');
+  if (!videos.length) {
+    grid.innerHTML = emptyState('暂无收藏视频，快去添加爆款参考', 'M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18v12zm-5-6l-7 4V7z');
+    renderVideoChart();
+    return;
+  }
+
+  const platformColors = { '抖音':'#000', '小红书':'#FF2442', 'B站':'#00A1D6', '快手':'#FF6A00' };
+  grid.innerHTML = videos.map(v => `
+    <div class="video-card" ${v.archived?'style="opacity:.6"':''}>
+      <div class="video-thumb" style="background:linear-gradient(135deg, ${platformColors[v.platform]||'#667eea'}, #764ba2)">
+        ${v.platform?`<span class="platform-badge" style="background:${platformColors[v.platform]||'#667'}">${v.platform}</span>`:''}
+        <div class="play-icon"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
+      </div>
+      <div class="video-card-body">
+        <div class="video-card-title">${escapeHtml(v.title)}</div>
+        ${v.analysis?`<div class="video-card-desc">${escapeHtml(v.analysis)}</div>`:''}
+        <div class="video-card-tags">
+          ${v.track?`<span class="tag tag-cat">${escapeHtml(v.track)}</span>`:''}
+          ${v.archived?`<span class="tag tag-low">已归档</span>`:''}
+        </div>
+        <div class="video-card-foot">
+          <div class="star-rating">
+            ${[1,2,3,4,5].map(s=>`<svg class="${s<=v.star?'':'empty'}" viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>`).join('')}
+          </div>
+          <div class="li-actions">
+            ${v.url?`<a href="${escapeHtml(v.url)}" target="_blank" class="icon-btn" title="跳转原链接"><svg viewBox="0 0 24 24"><path d="M19 19H5V5h7V3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg></a>`:''}
+            <button class="icon-btn" onclick="openVideoModal(${v.id})" title="编辑笔记"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z"/></svg></button>
+            <button class="icon-btn" onclick="archiveVideo(${v.id})" title="归档"><svg viewBox="0 0 24 24"><path d="M20.54 5.23l-1.41-1.41c-.78-.78-2.05-.78-2.83 0L4.5 15.62V20h4.38L20.54 7.04c.78-.78.78-2.05 0-2.81z"/></svg></button>
+            <button class="icon-btn danger" onclick="deleteVideo(${v.id})" title="删除"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12z"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+  renderVideoChart();
+}
+
+let videoChartInstance = null;
+function renderVideoChart() {
+  const ctx = document.getElementById('videoChart');
+  if (!ctx) return;
+  const videos = Store.get('videos');
+  const tracks = {};
+  videos.forEach(v => { const t = v.track || '未分类'; tracks[t] = (tracks[t]||0)+1; });
+  const labels = Object.keys(tracks);
+  const data = Object.values(tracks);
+  if (videoChartInstance) videoChartInstance.destroy();
+  if (!labels.length) { ctx.getContext('2d').clearRect(0,0,ctx.width,ctx.height); return; }
+  const isDark = document.documentElement.getAttribute('data-theme')==='dark';
+  videoChartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ label:'收藏数', data, backgroundColor:'#2970C5', borderRadius:6, barThickness:24 }] },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins: { legend: { display:false }, tooltip: { enabled:true } },
+      scales: {
+        x: { ticks: { color:isDark?'#9CA3AF':'#667085', font:{size:10} }, grid:{display:false} },
+        y: { beginAtZero:true, ticks:{color:isDark?'#9CA3AF':'#667085',stepSize:1}, grid:{color:isDark?'#374151':'#EAECF0'} }
+      }
+    }
+  });
+}
+
+// ===================== 页面3：灵感记录 =====================
+function addInspiration() {
+  const text = document.getElementById('inspText').value.trim();
+  if (!text) return;
+  const tags = document.getElementById('inspTagInput').value.split(',').map(t=>t.trim()).filter(Boolean);
+  Store.get('inspirations').unshift({
+    id: uid(), text, type: document.getElementById('inspType').value,
+    tags, date: todayStr(), archived: false
+  });
+  Store.set('inspirations', Store.get('inspirations'));
+  document.getElementById('inspText').value = '';
+  document.getElementById('inspTagInput').value = '';
+  renderInspirations();
+}
+
+function archiveInspiration(id) {
+  const arr = Store.get('inspirations');
+  const it = arr.find(x => x.id===id);
+  if (it) { it.archived = !it.archived; Store.set('inspirations', arr); renderInspirations(); }
+}
+
+function deleteInspiration(id) {
+  Store.set('inspirations', Store.get('inspirations').filter(x => x.id !== id));
+  renderInspirations();
+}
+
+function renderInspirations() {
+  const search = document.getElementById('inspSearch').value.toLowerCase();
+  const type = document.getElementById('inspTypeFilter').value;
+  const archive = document.getElementById('inspArchiveFilter').value;
+  let items = Store.get('inspirations');
+
+  // 更新标签筛选
+  const allTags = [...new Set(items.flatMap(x => x.tags))];
+  const tf = document.getElementById('inspTagFilter');
+  const curTag = tf.value;
+  tf.innerHTML = '<option value="">全部标签</option>' + allTags.map(t => `<option value="${t}" ${t===curTag?'selected':''}>${t}</option>`).join('');
+  const tag = tf.value;
+
+  items = items.filter(x => {
+    if (search && !x.text.toLowerCase().includes(search)) return false;
+    if (type && x.type !== type) return false;
+    if (tag && !x.tags.includes(tag)) return false;
+    if (archive === 'active' && x.archived) return false;
+    if (archive === 'archived' && !x.archived) return false;
+    return true;
+  });
+
+  const masonry = document.getElementById('inspirationMasonry');
+  if (!items.length) {
+    masonry.innerHTML = emptyState('暂无灵感记录，随手记下你的想法吧', 'M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z');
+    return;
+  }
+
+  const typeColors = { '内容选题':'#2970C5', '产品思路':'#8B5CF6', '生活感悟':'#10B981' };
+  masonry.innerHTML = items.map(x => `
+    <div class="masonry-item">
+      <div class="inspiration-card ${x.archived?'archived':''}" style="border-left-color:${typeColors[x.type]||'#2970C5'}">
+        <div class="inspiration-text">${escapeHtml(x.text)}</div>
+        <div class="video-card-tags" style="margin-bottom:8px">
+          <span class="tag" style="background:${typeColors[x.type]||'#2970C5'}1A;color:${typeColors[x.type]||'#2970C5'}">${x.type}</span>
+          ${x.tags.map(t=>`<span class="tag tag-cat">${escapeHtml(t)}</span>`).join('')}
+        </div>
+        <div class="inspiration-meta">
+          <span>${x.date}</span>
+          <div>
+            <button class="icon-btn" style="display:inline-flex" onclick="archiveInspiration(${x.id})" title="${x.archived?'取消归档':'归档'}"><svg viewBox="0 0 24 24"><path d="M20.54 5.23l-1.41-1.41c-.78-.78-2.05-.78-2.83 0L4.5 15.62V20h4.38L20.54 7.04c.78-.78.78-2.05 0-2.81z"/></svg></button>
+            <button class="icon-btn danger" style="display:inline-flex" onclick="deleteInspiration(${x.id})" title="删除"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12z"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function quickInspiration() {
+  document.getElementById('modalTitle').textContent = '快速记录灵感';
+  document.getElementById('modalBody').innerHTML = `
+    <textarea class="input" id="qInspText" placeholder="此刻在想什么？" style="min-height:100px"></textarea>
+    <div class="form-row" style="margin-top:12px">
+      <select class="select" id="qInspType"><option value="内容选题">内容选题</option><option value="产品思路">产品思路</option><option value="生活感悟">生活感悟</option></select>
+      <input class="input" id="qInspTag" placeholder="标签逗号分隔">
+      <button class="btn btn-primary" onclick="quickSaveInsp()">保存</button>
+    </div>`;
+  document.getElementById('modalOverlay').classList.add('show');
+  setTimeout(()=>document.getElementById('qInspText').focus(),100);
+}
+
+function quickSaveInsp() {
+  const text = document.getElementById('qInspText').value.trim();
+  if (!text) { closeModal(); return; }
+  const tags = document.getElementById('qInspTag').value.split(',').map(t=>t.trim()).filter(Boolean);
+  Store.get('inspirations').unshift({ id:uid(), text, type:document.getElementById('qInspType').value, tags, date:todayStr(), archived:false });
+  Store.set('inspirations', Store.get('inspirations'));
+  closeModal();
+  // 如果在灵感页就刷新
+  if (document.querySelector('.nav-item.active').dataset.page==='inspiration') renderInspirations();
+}
+
+// ===================== 页面4：锻炼身体 =====================
+function addExercise() {
+  const type = document.getElementById('exType').value;
+  const duration = parseInt(document.getElementById('exDuration').value) || 0;
+  const weight = parseFloat(document.getElementById('exWeight').value) || null;
+  const note = document.getElementById('exNote').value.trim();
+  if (!duration) return;
+  const exs = Store.get('exercises');
+  exs.push({ id:uid(), type, duration, weight, note, date:todayStr(), ts:Date.now() });
+  Store.set('exercises', exs);
+  document.getElementById('exDuration').value = '';
+  document.getElementById('exWeight').value = '';
+  document.getElementById('exNote').value = '';
+  renderExercise();
+}
+
+function renderExercise() {
+  const exs = Store.get('exercises');
+  const today = todayStr();
+  const todayEx = exs.filter(e => e.date === today);
+
+  // 统计
+  const totalDays = new Set(exs.map(e => e.date)).size;
+  const streak = calcStreak(exs);
+  const weekStart = new Date(); weekStart.setDate(weekStart.getDate()-weekStart.getDay()); weekStart.setHours(0,0,0,0);
+  const thisWeek = exs.filter(e => new Date(e.ts) >= weekStart).length;
+  const totalMin = exs.reduce((s,e) => s+(e.duration||0), 0);
+  document.getElementById('exTotalDays').textContent = totalDays;
+  document.getElementById('exStreak').textContent = streak;
+  document.getElementById('exThisWeek').textContent = thisWeek;
+  document.getElementById('exTotalMin').textContent = totalMin;
+
+  // 日历
+  renderExerciseCalendar(exs);
+
+  // 预设计划
+  const planEl = document.getElementById('planList');
+  const plans = Store.get('exPlans');
+  planEl.innerHTML = plans.map(p => `
+    <div class="list-item">
+      <div class="li-content">
+        <div class="li-title">${escapeHtml(p.name)}</div>
+        <div class="li-meta"><span class="meta-item">${escapeHtml(p.content)}</span></div>
+      </div>
+      <div class="li-actions">
+        <button class="btn btn-ghost btn-sm" onclick="useExercisePlan(${p.id})">一键打卡</button>
+        <button class="icon-btn danger" onclick="delExercisePlan(${p.id})"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12z"/></svg></button>
+      </div>
+    </div>
+  `).join('');
+
+  renderExerciseChart();
+}
+
+function calcStreak(exs) {
+  if (!exs.length) return 0;
+  const dates = [...new Set(exs.map(e => e.date))].sort().reverse();
+  let streak = 0;
+  let checkDate = new Date();
+  for (let d of dates) {
+    if (d === checkDate.toISOString().slice(0,10)) {
+      streak++;
+      checkDate.setDate(checkDate.getDate()-1);
+    } else if (d === new Date(checkDate.getTime()-86400000).toISOString().slice(0,10)) {
+      // 允许今天没打卡但昨天打了
+      if (streak===0) { checkDate.setDate(checkDate.getDate()-1); streak++; checkDate.setDate(checkDate.getDate()-1); }
+    } else break;
+  }
+  return streak;
+}
+
+function renderExerciseCalendar(exs) {
+  const dates = new Set(exs.map(e => e.date));
+  const now = new Date();
+  const year = now.getFullYear(), month = now.getMonth();
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  const prevDays = new Date(year, month, 0).getDate();
+  const heads = ['日','一','二','三','四','五','六'];
+  let html = heads.map(h => `<div class="cal-head">${h}</div>`).join('');
+  // 上月填充
+  for (let i=firstDay-1; i>=0; i--) html += `<div class="cal-day other-month">${prevDays-i}</div>`;
+  // 本月
+  const today = todayStr();
+  for (let d=1; d<=daysInMonth; d++) {
+    const ds = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const exercised = dates.has(ds);
+    html += `<div class="cal-day ${exercised?'exercised':''} ${ds===today?'today':''}">${d}</div>`;
+  }
+  // 下月填充
+  const total = firstDay + daysInMonth;
+  const remaining = (7 - total%7) % 7;
+  for (let d=1; d<=remaining; d++) html += `<div class="cal-day other-month">${d}</div>`;
+  document.getElementById('exCalendar').innerHTML = html;
+}
+
+function saveExercisePlan() {
+  const name = document.getElementById('planName').value.trim();
+  const content = document.getElementById('planContent').value.trim();
+  if (!name) return;
+  const plans = Store.get('exPlans');
+  plans.push({ id:uid(), name, content });
+  Store.set('exPlans', plans);
+  document.getElementById('planName').value = '';
+  document.getElementById('planContent').value = '';
+  renderExercise();
+}
+
+function useExercisePlan(id) {
+  const plan = Store.get('exPlans').find(p => p.id===id);
+  if (!plan) return;
+  document.getElementById('exType').value = '力量';
+  document.getElementById('exNote').value = plan.content;
+  document.getElementById('exDuration').focus();
+}
+
+function delExercisePlan(id) {
+  Store.set('exPlans', Store.get('exPlans').filter(p => p.id !== id));
+  renderExercise();
+}
+
+let exChartInstance = null;
+function renderExerciseChart() {
+  const ctx = document.getElementById('exChart');
+  if (!ctx) return;
+  const exs = Store.get('exercises');
+  const last7 = [];
+  const labels = [];
+  const now = new Date();
+  for (let i=6; i>=0; i--) {
+    const d = new Date(now); d.setDate(d.getDate()-i);
+    const ds = d.toISOString().slice(0,10);
+    last7.push(exs.filter(e => e.date === ds).length);
+    labels.push((d.getMonth()+1)+'/'+d.getDate());
+  }
+  const isDark = document.documentElement.getAttribute('data-theme')==='dark';
+  if (exChartInstance) exChartInstance.destroy();
+  exChartInstance = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets: [{ label:'运动次数', data:last7, borderColor:'#2970C5', backgroundColor:'rgba(41,112,197,.1)', fill:true, tension:.3, pointRadius:4, pointBackgroundColor:'#2970C5' }] },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins: { legend: { display:false } },
+      scales: {
+        x: { ticks: { color:isDark?'#9CA3AF':'#667085' }, grid: { display:false } },
+        y: { beginAtZero:true, ticks: { color:isDark?'#9CA3AF':'#667085', stepSize:1 }, grid: { color:isDark?'#374151':'#EAECF0' } }
+      }
+    }
+  });
+}
+
+// ===================== 页面5：每日阅读 =====================
+let currentBookTab = 'want';
+
+function switchBookTab(tab, btn) {
+  currentBookTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderBooks();
+}
+
+function openBookModal() {
+  document.getElementById('modalTitle').textContent = '添加书籍';
+  document.getElementById('modalBody').innerHTML = `
+    <div class="form-group"><label>书名</label><input class="input" id="bTitle" placeholder="书名"></div>
+    <div class="form-group"><label>作者</label><input class="input" id="bAuthor" placeholder="作者"></div>
+    <div class="form-group"><label>总页数</label><input type="number" class="input" id="bTotal" placeholder="总页数" min="0"></div>
+    <div class="form-group"><label>状态</label><select class="select" id="bStatus">
+      <option value="want">想读</option>
+      <option value="reading">在读</option>
+      <option value="done">已读完</option>
+    </select></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveBook()">添加</button>
+    </div>`;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function saveBook() {
+  const title = document.getElementById('bTitle').value.trim();
+  if (!title) return;
+  const books = Store.get('books');
+  books.push({
+    id:uid(), title,
+    author: document.getElementById('bAuthor').value.trim(),
+    total: parseInt(document.getElementById('bTotal').value) || 0,
+    read: 0,
+    status: document.getElementById('bStatus').value,
+    addedDate: todayStr()
+  });
+  Store.set('books', books);
+  closeModal();
+  renderBooks();
+}
+
+function deleteBook(id) {
+  Store.set('books', Store.get('books').filter(b => b.id !== id));
+  renderBooks();
+}
+
+function changeBookStatus(id, status) {
+  const books = Store.get('books');
+  const b = books.find(x => x.id===id);
+  if (b) {
+    b.status = status;
+    if (status==='done') b.read = b.total;
+    Store.set('books', books);
+    renderBooks();
+  }
+}
+
+function renderBooks() {
+  const books = Store.get('books').filter(b => b.status === currentBookTab);
+  // 更新在读书籍下拉
+  const reading = Store.get('books').filter(b => b.status === 'reading');
+  const sel = document.getElementById('readBookSelect');
+  sel.innerHTML = '<option value="">选择在读书籍...</option>' + reading.map(b => `<option value="${b.id}">${escapeHtml(b.title)}</option>`).join('');
+
+  const list = document.getElementById('bookList');
+  if (!books.length) {
+    const emptyTexts = { want:'暂无想读书籍', reading:'暂无在读书籍', done:'暂无已读书籍' };
+    list.innerHTML = emptyState(emptyTexts[currentBookTab], 'M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z');
+    renderQuotes();
+    return;
+  }
+
+  const coverColors = ['#2970C5','#8B5CF6','#10B981','#F59E0B','#E74C3C','#EC4899'];
+  list.innerHTML = `<div class="card-grid">` + books.map((b,i) => {
+    const pct = b.total > 0 ? Math.min(100, Math.round(b.read/b.total*100)) : 0;
+    return `<div class="book-card">
+      <div class="book-cover" style="background:${coverColors[i%coverColors.length]}">
+        <svg viewBox="0 0 24 24"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+      </div>
+      <div class="book-info">
+        <div class="book-title">${escapeHtml(b.title)}</div>
+        <div class="book-author">${b.author?escapeHtml(b.author):'未知作者'}</div>
+        ${b.status==='reading'?`
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+          <div class="progress-text">${b.read}/${b.total}页 (${pct}%)</div>
+        `:b.status==='done'?`<div class="progress-text">✅ 已读完 · ${b.total}页</div>`:`<div class="progress-text">共 ${b.total} 页</div>`}
+        <div class="li-actions" style="margin-top:6px">
+          ${b.status!=='reading'?`<button class="btn btn-ghost btn-sm" onclick="changeBookStatus(${b.id},'reading')">标记在读</button>`:''}
+          ${b.status!=='done'?`<button class="btn btn-ghost btn-sm" onclick="changeBookStatus(${b.id},'done')">标记已读</button>`:''}
+          ${b.status!=='want'?`<button class="btn btn-ghost btn-sm" onclick="changeBookStatus(${b.id},'want')">想读</button>`:''}
+          <button class="icon-btn danger" onclick="deleteBook(${b.id})"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12z"/></svg></button>
+        </div>
+      </div>
+    </div>`;
+  }).join('') + `</div>`;
+
+  renderQuotes();
+}
+
+function submitReadLog() {
+  const bookId = parseInt(document.getElementById('readBookSelect').value);
+  const pages = parseInt(document.getElementById('readPages').value) || 0;
+  const quote = document.getElementById('readQuote').value.trim();
+  const note = document.getElementById('readNote').value.trim();
+  if (!bookId) return;
+
+  const logs = Store.get('readLogs');
+  logs.push({ id:uid(), bookId, pages, quote, note, date:todayStr() });
+  Store.set('readLogs', logs);
+
+  // 更新书籍阅读进度
+  const books = Store.get('books');
+  const b = books.find(x => x.id === bookId);
+  if (b) {
+    b.read = (b.read||0) + pages;
+    if (b.total > 0 && b.read >= b.total) b.status = 'done';
+    Store.set('books', books);
+  }
+
+  document.getElementById('readPages').value = '';
+  document.getElementById('readQuote').value = '';
+  document.getElementById('readNote').value = '';
+  renderBooks();
+}
+
+function renderQuotes() {
+  const logs = Store.get('readLogs').filter(l => l.quote);
+  const books = Store.get('books');
+  const el = document.getElementById('quotesList');
+  if (!logs.length) {
+    el.innerHTML = '<div style="font-size:13px;color:var(--text-secondary)">暂无摘抄金句</div>';
+    return;
+  }
+  el.innerHTML = logs.map(l => {
+    const book = books.find(b => b.id === l.bookId);
+    return `<div class="list-item" style="border-left:4px solid var(--btn-primary)">
+      <div class="li-content">
+        <div class="li-title" style="font-style:italic">"${escapeHtml(l.quote)}"</div>
+        <div class="li-meta"><span class="meta-item">📖 ${book?escapeHtml(book.title):'未知'}</span><span class="meta-item">${l.date}</span>${l.note?`<span class="meta-item">💡 ${escapeHtml(l.note)}</span>`:''}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function exportQuotes() {
+  const logs = Store.get('readLogs').filter(l => l.quote);
+  const books = Store.get('books');
+  const text = logs.map(l => {
+    const book = books.find(b => b.id === l.bookId);
+    return `"${l.quote}" — ${book?book.title:'未知'} (${l.date})`;
+  }).join('\n\n');
+  navigator.clipboard.writeText(text).then(() => {
+    alert('摘抄已复制到剪贴板！');
+  }).catch(() => {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    alert('摘抄已复制到剪贴板！');
+  });
+}
+
+// ===================== 页面6：英语学习 =====================
+function addWord() {
+  const eng = document.getElementById('wordEng').value.trim();
+  const chn = document.getElementById('wordChn').value.trim();
+  if (!eng || !chn) return;
+  const words = Store.get('words');
+  words.unshift({
+    id:uid(), eng, chn,
+    example: document.getElementById('wordExample').value.trim(),
+    level: document.getElementById('wordLevel').value,
+    mastered: false, date:todayStr()
+  });
+  Store.set('words', words);
+  document.getElementById('wordEng').value = '';
+  document.getElementById('wordChn').value = '';
+  document.getElementById('wordExample').value = '';
+  renderEnglish();
+}
+
+function toggleWordMastered(id) {
+  const words = Store.get('words');
+  const w = words.find(x => x.id===id);
+  if (w) { w.mastered = !w.mastered; Store.set('words', words); renderEnglish(); }
+}
+
+function deleteWord(id) {
+  Store.set('words', Store.get('words').filter(w => w.id !== id));
+  renderEnglish();
+}
+
+function submitEngLog() {
+  const newWords = parseInt(document.getElementById('engNew').value) || 0;
+  const review = parseInt(document.getElementById('engReview').value) || 0;
+  const minutes = parseInt(document.getElementById('engMinutes').value) || 0;
+  if (!newWords && !review && !minutes) return;
+  const logs = Store.get('engLogs');
+  // 今日是否已有记录
+  const existing = logs.find(l => l.date === todayStr());
+  if (existing) {
+    existing.newWords += newWords;
+    existing.review += review;
+    existing.minutes += minutes;
+  } else {
+    logs.push({ id:uid(), newWords, review, minutes, date:todayStr() });
+  }
+  Store.set('engLogs', logs);
+  document.getElementById('engNew').value = '';
+  document.getElementById('engReview').value = '';
+  document.getElementById('engMinutes').value = '';
+  renderEnglish();
+}
+
+function renderEnglish() {
+  const words = Store.get('words');
+  const logs = Store.get('engLogs');
+  const todayLog = logs.find(l => l.date === todayStr());
+
+  // 统计
+  const total = words.length;
+  const mastered = words.filter(w => w.mastered).length;
+  const todayCount = todayLog ? (todayLog.newWords||0) : 0;
+  const engDays = calcEngStreak(logs);
+  document.getElementById('engTotal').textContent = total;
+  document.getElementById('engMastered').textContent = mastered;
+  document.getElementById('engToday').textContent = todayCount;
+  document.getElementById('engDays').textContent = engDays;
+
+  // 生词列表
+  const search = document.getElementById('wordSearch').value.toLowerCase();
+  const levelF = document.getElementById('wordLevelFilter').value;
+  const masteredF = document.getElementById('wordMasteredFilter').value;
+  let filtered = words.filter(w => {
+    if (search && !w.eng.toLowerCase().includes(search) && !w.chn.includes(search)) return false;
+    if (levelF && w.level !== levelF) return false;
+    if (masteredF === 'mastered' && !w.mastered) return false;
+    if (masteredF === 'unmastered' && w.mastered) return false;
+    return true;
+  });
+
+  const list = document.getElementById('wordList');
+  if (!filtered.length) {
+    list.innerHTML = emptyState('暂无生词，快去录入新单词', 'M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z');
+    renderEngChart();
+    return;
+  }
+
+  // 已掌握折叠
+  const unmastered = filtered.filter(w => !w.mastered);
+  const masteredW = filtered.filter(w => w.mastered);
+  const levelColors = { easy:'#10B981', medium:'#F59E0B', hard:'#E74C3C' };
+  const levelLabels = { easy:'简单', medium:'中等', hard:'困难' };
+
+  let html = unmastered.map(w => `
+    <div class="word-item">
+      <div class="li-checkbox ${w.mastered?'checked':''}" onclick="toggleWordMastered(${w.id})">
+        ${w.mastered?'<svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>':''}
+      </div>
+      <span class="word-eng">${escapeHtml(w.eng)}</span>
+      <span class="word-chn">${escapeHtml(w.chn)}</span>
+      <span class="tag" style="background:${levelColors[w.level]}1A;color:${levelColors[w.level]}">${levelLabels[w.level]}</span>
+      ${w.example?`<span class="meta-item" style="font-size:12px;color:var(--text-secondary);max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📝 ${escapeHtml(w.example)}</span>`:''}
+      <button class="icon-btn danger" style="margin-left:auto" onclick="deleteWord(${w.id})"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12z"/></svg></button>
+    </div>
+  `).join('');
+
+  if (masteredW.length) {
+    html += `<div style="margin-top:16px;padding:8px 14px;background:var(--content-bg);border-radius:6px;cursor:pointer;font-size:13px;color:var(--text-secondary)" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'">
+      📦 已掌握词汇 (${masteredW.length}) — 点击${masteredW.length>0?'展开':'折叠'}
+    </div><div style="display:none">
+    ${masteredW.map(w => `
+      <div class="word-item mastered">
+        <div class="li-checkbox checked" onclick="toggleWordMastered(${w.id})"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+        <span class="word-eng">${escapeHtml(w.eng)}</span>
+        <span class="word-chn">${escapeHtml(w.chn)}</span>
+        <button class="icon-btn danger" style="margin-left:auto" onclick="deleteWord(${w.id})"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12z"/></svg></button>
+      </div>
+    `).join('')}
+    </div>`;
+  }
+  list.innerHTML = html;
+  renderEngChart();
+}
+
+function calcEngStreak(logs) {
+  if (!logs.length) return 0;
+  const dates = new Set(logs.map(l => l.date));
+  let streak = 0;
+  const check = new Date();
+  while (true) {
+    const ds = check.toISOString().slice(0,10);
+    if (dates.has(ds)) { streak++; check.setDate(check.getDate()-1); }
+    else break;
+  }
+  return streak;
+}
+
+let engChartInstance = null;
+function renderEngChart() {
+  const ctx = document.getElementById('engChart');
+  if (!ctx) return;
+  const logs = Store.get('engLogs');
+  const last7 = []; const labels = [];
+  const now = new Date();
+  for (let i=6; i>=0; i--) {
+    const d = new Date(now); d.setDate(d.getDate()-i);
+    const ds = d.toISOString().slice(0,10);
+    const log = logs.find(l => l.date === ds);
+    last7.push(log ? (log.newWords||0) : 0);
+    labels.push((d.getMonth()+1)+'/'+d.getDate());
+  }
+  const isDark = document.documentElement.getAttribute('data-theme')==='dark';
+  if (engChartInstance) engChartInstance.destroy();
+  engChartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ label:'每日新词', data:last7, backgroundColor:'#2970C5', borderRadius:6, barThickness:20 }] },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins: { legend: { display:false } },
+      scales: {
+        x: { ticks: { color:isDark?'#9CA3AF':'#667085' }, grid: { display:false } },
+        y: { beginAtZero:true, ticks: { color:isDark?'#9CA3AF':'#667085', stepSize:1 }, grid: { color:isDark?'#374151':'#EAECF0' } }
+      }
+    }
+  });
+}
+
+// ===================== 初始化 =====================
+function init() {
+  initData();
+  // 恢复主题
+  const savedTheme = Store.get('theme');
+  if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
+  updateDate();
+  renderTasks();
+}
+
+init();
+</script>
 </body>
 </html>
